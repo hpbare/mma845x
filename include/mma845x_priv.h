@@ -5,13 +5,12 @@
 
 struct MMA845x_PrivateHandle {
     MMA845x_I2cAddress address;
-
-    MMA845x_I2cRead  i2c_read;  /**< Platform I2C read callback. */
-    MMA845x_I2cWrite i2c_write; /**< Platform I2C write callback. */
-    MMA845x_DelayMs  delay_ms;  /**< Platform millisecond delay callback. */
-    void *user_cttx;
+    MMA845x_I2cRead    i2c_read;  /**< Platform I2C read callback. */
+    MMA845x_I2cWrite   i2c_write; /**< Platform I2C write callback. */
+    MMA845x_DelayMs    delay_ms;  /**< Platform millisecond delay callback. */
+    void               *user_cttx;
 #ifdef MMA845X_DEBUG
-    void *log_error;
+    void (*log_error)(const char *message); /**< Log error function for debugging */
 #endif /* MMA845X_DEBUG */
 };
 

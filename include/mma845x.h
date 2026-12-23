@@ -2,21 +2,24 @@
 #define MMA845X_H_
 
 #include "mma845x_types.h"
+#include <stdbool.h>
 
+/** @brief Status code. */
 typedef enum {
     MMA845X_OK                = 0,
-    MMA845X_ERROR_INVALID_ARG = -1
+    MMA845X_ERROR_I2C         = -1,
+    MMA845X_ERROR_INVALID_ARG = -2
 } MMA845x_Status;
 
+/** @brief Sensor configurations. */
 typedef struct {
-    MMA845x_I2cAddress address;      /**< I2C Address. */
-
-    MMA845x_I2cRead  i2c_read;  /**< Platform I2C read callback. */
-    MMA845x_I2cWrite i2c_write; /**< Platform I2C write callback. */
-    MMA845x_DelayMs  delay_ms;  /**< Platform millisecond delay callback. */
-    void *user_ctx;
+    MMA845x_I2cAddress address;   /**< I2C Address. */
+    MMA845x_I2cRead    i2c_read;  /**< Platform I2C read callback. */
+    MMA845x_I2cWrite   i2c_write; /**< Platform I2C write callback. */
+    MMA845x_DelayMs    delay_ms;  /**< Platform millisecond delay callback. */
+    void               *user_ctx; /**< User context. */
 #ifdef MMA845X_DEBUG
-    void *log_error;
+    void (*log_error)(const char *message);
 #endif /* MMA845X_DEBUG */
 } MMA845x_Config;
 
@@ -25,7 +28,21 @@ typedef struct {
  * @param[in] config sensor configurations.
  */
 MMA845x_Handle MMA845x_Init(const MMA845x_Config *config);
+
 void MMA845x_Destroy(MMA845x_Handle s);
+
+MMA845x_DeviceId MMA845x_GetDeviceId(MMA845x_Handle s);
+
+MMA845x_SystemMode MMA845x_GetSystemMode(MMA845x_Handle s);
+
+void MMA845x_SetActive(MMA845x_Handle s, bool active);
+
+/** @brief Set Full-scale range. */
+MMA845x_Status MMA845x_SetFullScaleRange(MMA845x_Handle s, MMA845x_FullScaleRange range);
+
+/** @brief Set High Pass Filter. */
+MMA845x_Status MMA845x_SetHighPassFilter(MMA845x_Handle s, MMA845x_HpfCutoff cutoff);
+
 MMA845x_Status MMA845x_ReadMeasurement(MMA845x_Handle s, MMA845x_MeasurementData *d);
 
 #endif /* MMA845X_H_ */
