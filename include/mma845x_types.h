@@ -41,6 +41,23 @@ typedef enum {
     MMA845X_IPOL_ACTIVEHIGH = 0x01
 } MMA845x_InterruptPolarity;
 
+/** @brief Interrupt source bitmasks (CTRL_REG4, CTRL_REG5, INT_SOURCE). */
+typedef enum {
+    MMA845X_INTSOURCE_DRDY   = MMA845X_BIT_MASK(0), /**< Data-ready interrupt. */
+    MMA845X_INTSOURCE_FF_MT  = MMA845X_BIT_MASK(2), /**< Freefall/motion interrupt. */
+    MMA845X_INTSOURCE_PULSE  = MMA845X_BIT_MASK(3), /**< Pulse detection interrupt. */
+    MMA845X_INTSOURCE_LNDPRT = MMA845X_BIT_MASK(4), /**< Orientation (portrait/landscape) interrupt. */
+    MMA845X_INTSOURCE_TRANS  = MMA845X_BIT_MASK(5), /**< Transient interrupt. */
+    MMA845X_INTSOURCE_ASLP   = MMA845X_BIT_MASK(7)  /**< Auto-sleep/wake interrupt. */
+} MMA845x_InterruptSource;
+#define MMA845X_INTSOURCE_ALL_MASK (MMA845X_INTSOURCE_DRDY | MMA845X_INTSOURCE_FF_MT | MMA845X_INTSOURCE_PULSE | MMA845X_INTSOURCE_LNDPRT | MMA845X_INTSOURCE_TRANS | MMA845X_INTSOURCE_ASLP)
+
+/** @brief Interrupt output pin selection (CTRL_REG5). */
+typedef enum {
+    MMA845X_INT_PIN_INT2 = 0x00, /**< Route interrupt to INT2 pin (default). */
+    MMA845X_INT_PIN_INT1 = 0x01  /**< Route interrupt to INT1 pin. */
+} MMA845x_InterruptPin;
+
 
 /** @brief MMA845X device ID. */
 typedef enum {

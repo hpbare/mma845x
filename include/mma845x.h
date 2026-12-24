@@ -14,11 +14,12 @@ typedef enum {
 
 /** @brief Sensor configurations. */
 typedef struct {
-    MMA845x_I2cAddress address;   /**< I2C Address. */
-    MMA845x_I2cRead    i2c_read;  /**< Platform I2C read callback. */
-    MMA845x_I2cWrite   i2c_write; /**< Platform I2C write callback. */
-    MMA845x_DelayMs    delay_ms;  /**< Platform millisecond delay callback. */
-    void               *user_ctx; /**< User context. */
+    MMA845x_I2cAddress address;          /**< I2C Address. */
+    bool               enable_fast_read; /**< Enable Fast Read */
+    MMA845x_I2cRead    i2c_read;         /**< Platform I2C read callback. */
+    MMA845x_I2cWrite   i2c_write;        /**< Platform I2C write callback. */
+    MMA845x_DelayMs    delay_ms;         /**< Platform millisecond delay callback. */
+    void               *user_ctx;        /**< User context. */
 #ifdef MMA845X_DEBUG
     void (*log_error)(const char *message);
 #endif /* MMA845X_DEBUG */
@@ -88,5 +89,29 @@ MMA845x_Status MMA845x_EnableWakeOrientation(MMA845x_Handle s, bool enable);
 
 /** @brief Enable or disable Transient interrupt wake-up from sleep. */
 MMA845x_Status MMA845x_EnableWakeTransient(MMA845x_Handle s, bool enable);
+
+/*================== MMA845X_REGADDR_CTRL_REG4 / CTRL_REG5 ====*/
+
+/** @brief Enable or disable one or more interrupt sources (OR of MMA845x_InterruptSource). */
+MMA845x_Status MMA845x_EnableInterrupt(MMA845x_Handle s, uint8_t sources, bool enable);
+
+/** @brief Route one or more interrupt sources to INT1 or INT2 pin. */
+MMA845x_Status MMA845x_SetInterruptPin(MMA845x_Handle s, uint8_t sources, MMA845x_InterruptPin pin);
+
+
+
+
+/*====== Utility APIs ========*/
+
+void *MMA845x_GetUserContext(MMA845x_Handle s);
+
+void MMA845x_SetI2cAddress(MMA845x_Handle s, MMA845x_I2cAddress addr);
+
+MMA845x_I2cAddress MMA845x_GetI2cAddress(MMA845x_Handle s);
+
+
+
+
+
 
 #endif /* MMA845X_H_ */
