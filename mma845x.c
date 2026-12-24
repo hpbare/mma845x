@@ -23,6 +23,7 @@ static int mma845x_read_reg(MMA845x_Handle s, MMA845x_RegisterAddress reg, uint8
     if (!val) {
         return -1;
     }
+    uint8_t addr = (uint8_t)reg;
     if (s->i2c_write(s, &reg, 1) != 0) {
         return -1;
     }
@@ -118,7 +119,7 @@ MMA845x_SystemMode MMA845x_GetSystemMode(MMA845x_Handle s) {
     return (MMA845x_SystemMode)sysmod;
 }
 
-/*================== MMA845X_REGADDR_CTRL_REG1 ================*/
+/*================== MMA845X_REGADDR_CTRL_REG1 =c===============*/
 
 void MMA845x_SetActive(MMA845x_Handle s, bool active) {
     if (!s) {
@@ -211,7 +212,6 @@ MMA845x_Status MMA845x_SetDataRateSelection(MMA845x_Handle s, MMA845x_DataRateSe
     return MMA845X_OK;
 }
 
-
 MMA845x_Status MMA845x_SetSleepModeRate(MMA845x_Handle s, MMA845x_SleepModeRate aslp_rate) {
     if (!s || aslp_rate > MMA845X_ASLPRATE_3) {
         return MMA845X_ERROR_INVALID_ARG;
@@ -226,6 +226,115 @@ MMA845x_Status MMA845x_SetSleepModeRate(MMA845x_Handle s, MMA845x_SleepModeRate 
 
     if (mma845x_update_reg_bits(s, MMA845X_REGADDR_CTRL_REG1, MMA845X_ASLPRATE_MASK, (aslp_rate << 6)) != 0) {
         return MMA845X_FAIL;
+    }
+
+    if (mode != MMA845X_SYSMODE_STANDBY) {
+        MMA845x_SetActive(s, true);
+    }
+    return MMA845X_OK;
+}
+
+/*===============CTRL_REG2============= */
+
+MMA845x_Status MMA845x_SetPowerMode(MMA845x_Handle s, MMA845x_PowerMode pmode) {
+    if (!s) {
+        return MMA845X_ERROR_INVALID_ARG;
+    }
+
+    MMA845x_SystemMode mode = MMA845x_GetSystemMode(s);
+    if (mode == MMA845X_SYSMODE_INVALID) {
+        return MMA845X_FAIL;
+    } else if (mode != MMA845X_SYSMODE_STANDBY) {
+        MMA845x_SetActive(s, false);
+    }
+
+    MMA845x_Status s = mma845x_update_reg_bits(s, MMA845X_REGADDR_CTRL_REG2, MMA845X_PMODE_MASK, pmode) == 0 ? MMA845X_OK :MMA845X_FAIL;
+    if (mode != MMA845X_SYSMODE_STANDBY) {
+        MMA845x_SetActive(s, true);
+    }
+    return s;
+}
+
+
+MMA845x_Status MMA845x_EnableAutoSleep(MMA845x_Handle s, bool enable) {
+    if (!s) {
+        return MMA845X_ERROR_INVALID_ARG;
+    }
+
+    MMA845x_SystemMode mode = MMA845x_GetSystemMode(s);
+    if (mode == MMA845X_SYSMODE_INVALID) {
+        return MMA845X_FAIL;
+    } else if (mode != MMA845X_SYSMODE_STANDBY) {
+        MMA845x_SetActive(s, false);
+    }
+
+    if (enable) {
+        if (mma845x_set_reg_bits(s, MMA845X_REGADDR_CTRL_REG2, MMA845X_BIT_MASK(2)) != 0) {
+            return MMA845X_FAIL;
+        }
+    } else {
+        if (mma845x_clear_reg_bits(s, MMA845X_REGADDR_CTRL_REG2, MMA845X_BIT_MASK(2)) != 0) {
+            return MMA845X_FAIL;
+        }
+    }
+
+    if (mode != MMA845X_SYSMODE_STANDBY) {
+        MMA845x_SetActive(s, true);
+    }
+    return MMA845X_OK;
+}
+
+MMA845x_Status MMA845x_SetSleepPowerMode(MMA845x_Handle s, MMA845x_PowerMode pmode) {
+    if (!s) {
+        return MMA845X_ERROR_INVALID_ARG;
+    }
+
+    MMA845x_SystemMode mode = MMA845x_GetSystemMode(s);
+    if (mode == MMA845X_SYSMODE_INVALID) {
+        return MMA845X_FAIL;
+    } else if (mode != MMA845X_SYSMODE_STANDBY) {
+        MMA845x_SetActive(s, false);
+    }
+
+    if (mma845x_update_reg_bits(s, MMA845X_REGADDR_CTRL_REG2, MMA845X_PMODESLEEP_MASK, (pmode << 3)) != 0) {
+        return MMA845X_FAIL;
+    }
+
+    if (mode != MMA845X_SYSMODE_STANDBY) {
+        MMA845x_SetActive(s, true);
+    }
+    return MMA845X_OK;
+}
+
+/** @brief Software reset. */
+MMA845x_Status MMA845x_SoftwareReset(MMA845x_Handle s) {
+    if (!s) {
+        return MMA845X_ERROR_INVALID_ARG;
+    }
+
+    return mma845x_set_reg_bits(s, MMA845X_REGADDR_CTRL_REG2, MMA845X_BIT_MASK(6)) == 0 ? MMA845X_OK : MMA845X_FAIL; 
+}
+
+MMA845x_Status MMA845x_EnableSelfTest(MMA845x_Handle s, bool enable) {
+    if (!s) {
+        return MMA845X_ERROR_INVALID_ARG;
+    }
+
+    MMA845x_SystemMode mode = MMA845x_GetSystemMode(s);
+    if (mode == MMA845X_SYSMODE_INVALID) {
+        return MMA845X_FAIL;
+    } else if (mode != MMA845X_SYSMODE_STANDBY) {
+        MMA845x_SetActive(s, false);
+    }
+
+    if (enable) {
+        if (mma845x_set_reg_bits(s, MMA845X_REGADDR_CTRL_REG2, MMA845X_BIT_MASK(7)) != 0) {
+            return MMA845X_FAIL;
+        }
+    } else {
+        if (mma845x_clear_reg_bits(s, MMA845X_REGADDR_CTRL_REG2, MMA845X_BIT_MASK(7)) != 0) {
+            return MMA845X_FAIL;
+        }
     }
 
     if (mode != MMA845X_SYSMODE_STANDBY) {

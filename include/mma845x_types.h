@@ -21,11 +21,15 @@ typedef enum {
     MMA845X_SYSMODE_INVALID
 } MMA845x_SystemMode;
 
-/** @brief Sensor Measurement Mode. */
+/** @brief Sensor Power Mode. */
 typedef enum {
-    MMA845X_MEASMODE_LOWPOWER = 0x00,
-    MMA845X_MEASMODE_HIGHRES  = 0x01,
-} MMA845x_MeasurementMode;
+    MMA845X_PMODE_NORMAL        = 0x00,
+    MMA845X_PMODE_LOWNOISEPOWER = 0x01,
+    MMA845X_PMODE_HIGHRES       = 0x02,
+    MMA845X_PMODE_LOWPOWER      = 0x03,
+} MMA845x_PowerMode;
+#define MMA845X_PMODE_MASK      0x03
+#define MMA845X_PMODESLEEP_MASK 0x18
 
 /** @brief MMA845X device ID. */
 typedef enum {

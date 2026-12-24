@@ -45,7 +45,6 @@ MMA845x_Status MMA845x_SetHighPassFilter(MMA845x_Handle s, MMA845x_HpfCutoff cut
 MMA845x_Status MMA845x_ReadMeasurement(MMA845x_Handle s, MMA845x_MeasurementData *d);
 
 
-/*================== MMA845X_REGADDR_CTRL_REG1 ================*/
 
 /** @brief Enable or disable Active Mode. */
 void MMA845x_SetActive(MMA845x_Handle s, bool active);
@@ -58,5 +57,16 @@ MMA845x_Status MMA845x_SetDataRateSelection(MMA845x_Handle s, MMA845x_DataRateSe
 /** @brief Configures the auto-wake sample frequency when the device is in sleep mode. */
 MMA845x_Status MMA845x_SetSleepModeRate(MMA845x_Handle s, MMA845x_SleepModeRate aslp_rate);
 
+/*================== MMA845X_REGADDR_CTRL_REG2 ================*/
+
+MMA845x_Status MMA845x_SetPowerMode(MMA845x_Handle s, MMA845x_PowerMode pmode);
+
+MMA845x_Status MMA845x_EnableAutoSleep(MMA845x_Handle s, bool enable);
+
+MMA845x_Status MMA845x_SetSleepPowerMode(MMA845x_Handle s, MMA845x_PowerMode pmode);
+
+MMA845x_Status MMA845x_SoftwareReset(MMA845x_Handle s);
+
+MMA845x_Status MMA845x_EnableSelfTest(MMA845x_Handle s, bool enable);
 
 #endif /* MMA845X_H_ */
