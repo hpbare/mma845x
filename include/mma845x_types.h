@@ -31,6 +31,17 @@ typedef enum {
 #define MMA845X_PMODE_MASK      0x03
 #define MMA845X_PMODESLEEP_MASK 0x18
 
+typedef enum {
+    MMA845X_DS_PUSHPULL  = 0x00,
+    MMA845X_DS_OPENDRAIN = 0x01
+} MMA845x_DrainSelection;
+
+typedef enum {
+    MMA845X_IPOL_ACTIVELOW  = 0x00,
+    MMA845X_IPOL_ACTIVEHIGH = 0x01
+} MMA845x_InterruptPolarity;
+
+
 /** @brief MMA845X device ID. */
 typedef enum {
     MMA845X_DEVICEID_MMA8451 = 0x1A,

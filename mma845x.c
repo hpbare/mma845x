@@ -235,6 +235,62 @@ MMA845x_Status MMA845x_EnableSelfTest(MMA845x_Handle s, bool enable) {
     return mma845x_config_reg_bits(s, MMA845X_REGADDR_CTRL_REG2, mask, enable ? mask : 0);
 }
 
+/**============= CTRL_REG3============== */
+
+MMA845x_Status MMA845x_SetDrainSelection(MMA845x_Handle s, MMA845x_DrainSelection ds) {
+    if (!s) {
+        return MMA845X_ERROR_INVALID_ARG;
+    }
+
+    return mma845x_config_reg_bits(s, MMA845X_REGADDR_CTRL_REG3, MMA845X_BIT_MASK(0), ds);
+}
+
+MMA845x_Status MMA845x_SetInterruptPolarity(MMA845x_Handle s, MMA845x_InterruptPolarity polarity) {
+    if (!s || polarity > MMA845X_IPOL_ACTIVEHIGH) {
+        return MMA845X_ERROR_INVALID_ARG;
+    }
+
+    return mma845x_config_reg_bits(s, MMA845X_REGADDR_CTRL_REG3, MMA845X_BIT_MASK(1), (uint8_t)(polarity << 1));
+}
+
+MMA845x_Status MMA845x_EnableWakeFreefallMotion(MMA845x_Handle s, bool enable) {
+    if (!s) {
+        return MMA845X_ERROR_INVALID_ARG;
+    }
+
+    const uint8_t mask = MMA845X_BIT_MASK(3);
+    return mma845x_config_reg_bits(s, MMA845X_REGADDR_CTRL_REG3, mask, enable ? mask : 0);
+}
+
+MMA845x_Status MMA845x_EnableWakePulse(MMA845x_Handle s, bool enable) {
+    if (!s) {
+        return MMA845X_ERROR_INVALID_ARG;
+    }
+
+    const uint8_t mask = MMA845X_BIT_MASK(4);
+    return mma845x_config_reg_bits(s, MMA845X_REGADDR_CTRL_REG3, mask, enable ? mask : 0);
+}
+
+MMA845x_Status MMA845x_EnableWakeOrientation(MMA845x_Handle s, bool enable) {
+    if (!s) {
+        return MMA845X_ERROR_INVALID_ARG;
+    }
+
+    const uint8_t mask = MMA845X_BIT_MASK(5);
+    return mma845x_config_reg_bits(s, MMA845X_REGADDR_CTRL_REG3, mask, enable ? mask : 0);
+}
+
+MMA845x_Status MMA845x_EnableWakeTransient(MMA845x_Handle s, bool enable) {
+    if (!s) {
+        return MMA845X_ERROR_INVALID_ARG;
+    }
+
+    const uint8_t mask = MMA845X_BIT_MASK(6);
+    return mma845x_config_reg_bits(s, MMA845X_REGADDR_CTRL_REG3, mask, enable ? mask : 0);
+}
+
+
+
 
 /** @brief Set Full-scale range. */
 MMA845x_Status MMA845x_SetFullScaleRange(MMA845x_Handle s, MMA845x_FullScaleRange range) {

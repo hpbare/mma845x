@@ -69,4 +69,24 @@ MMA845x_Status MMA845x_SoftwareReset(MMA845x_Handle s);
 
 MMA845x_Status MMA845x_EnableSelfTest(MMA845x_Handle s, bool enable);
 
+/*================== MMA845X_REGADDR_CTRL_REG3 ================*/
+
+/** @brief Push-pull/open drain selection on interrupt pad. */
+MMA845x_Status MMA845x_SetDrainSelection(MMA845x_Handle s, MMA845x_DrainSelection ds);
+
+/** @brief Set interrupt polarity. */
+MMA845x_Status MMA845x_SetInterruptPolarity(MMA845x_Handle s, MMA845x_InterruptPolarity polarity);
+
+/** @brief Enable or disable Freefall/Motion interrupt wake-up from sleep. */
+MMA845x_Status MMA845x_EnableWakeFreefallMotion(MMA845x_Handle s, bool enable);
+
+/** @brief Enable or disable Pulse interrupt wake-up from sleep. */
+MMA845x_Status MMA845x_EnableWakePulse(MMA845x_Handle s, bool enable);
+
+/** @brief Enable or disable Orientation (Portrait/Landscape) interrupt wake-up from sleep. */
+MMA845x_Status MMA845x_EnableWakeOrientation(MMA845x_Handle s, bool enable);
+
+/** @brief Enable or disable Transient interrupt wake-up from sleep. */
+MMA845x_Status MMA845x_EnableWakeTransient(MMA845x_Handle s, bool enable);
+
 #endif /* MMA845X_H_ */
