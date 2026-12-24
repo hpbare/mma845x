@@ -8,7 +8,8 @@
 typedef enum {
     MMA845X_OK                = 0,
     MMA845X_ERROR_I2C         = -1,
-    MMA845X_ERROR_INVALID_ARG = -2
+    MMA845X_ERROR_INVALID_ARG = -2,
+    MMA845X_FAIL              = -3
 } MMA845x_Status;
 
 /** @brief Sensor configurations. */
@@ -35,8 +36,6 @@ MMA845x_DeviceId MMA845x_GetDeviceId(MMA845x_Handle s);
 
 MMA845x_SystemMode MMA845x_GetSystemMode(MMA845x_Handle s);
 
-void MMA845x_SetActive(MMA845x_Handle s, bool active);
-
 /** @brief Set Full-scale range. */
 MMA845x_Status MMA845x_SetFullScaleRange(MMA845x_Handle s, MMA845x_FullScaleRange range);
 
@@ -44,5 +43,20 @@ MMA845x_Status MMA845x_SetFullScaleRange(MMA845x_Handle s, MMA845x_FullScaleRang
 MMA845x_Status MMA845x_SetHighPassFilter(MMA845x_Handle s, MMA845x_HpfCutoff cutoff);
 
 MMA845x_Status MMA845x_ReadMeasurement(MMA845x_Handle s, MMA845x_MeasurementData *d);
+
+
+/*================== MMA845X_REGADDR_CTRL_REG1 ================*/
+
+/** @brief Enable or disable Active Mode. */
+void MMA845x_SetActive(MMA845x_Handle s, bool active);
+/** @brief Enable or disable Fast-read Mode. Fast-read mode: Data format limited to single byte, disable by default.*/
+MMA845x_Status MMA845x_EnableFastRead(MMA845x_Handle s, bool enable);
+/** @brief Reduced noise reduced maximum range mode. */
+MMA845x_Status MMA845x_EnableLNoise(MMA845x_Handle s, bool enable) ;
+/** @brief Set Data Rate Selection. */
+MMA845x_Status MMA845x_SetDataRateSelection(MMA845x_Handle s, MMA845x_DataRateSelection dr);
+/** @brief Configures the auto-wake sample frequency when the device is in sleep mode. */
+MMA845x_Status MMA845x_SetSleepModeRate(MMA845x_Handle s, MMA845x_SleepModeRate aslp_rate);
+
 
 #endif /* MMA845X_H_ */

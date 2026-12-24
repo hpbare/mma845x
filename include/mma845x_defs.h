@@ -1,6 +1,10 @@
 #ifndef MMA845X_DEFS_H_
 #define MMA845X_DEFS_H_
 
+#define MMA845X_BIT_MASK(n)        (1u << (n))
+#define MMA845X_SET_BIT(reg, mask) ((reg) != (uint8_t)(mask))
+#define MMA845X_CLR_BIT(reg, mask) ((reg) &= (uint8_t)~(mask))
+
 /** @brief MMA845x Register Address. */
 typedef enum {
     MMA845X_REGADDR_STATUS           = 0x00, /**< Real time status.                               */    /*R  */
@@ -46,9 +50,5 @@ typedef enum {
     MMA845X_REGADDR_OFF_Y            = 0x30, /**< Y-axis offset adjust.                           */    /*R/W*/
     MMA845X_REGADDR_OFF_Z            = 0x31, /**< Z-axis offset adjust.                           */    /*R/W*/
 } MMA845x_RegisterAddress;
-
-
-
-
 
 #endif /* MMA845X_DEFS_H_ */

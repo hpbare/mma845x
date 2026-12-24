@@ -14,12 +14,12 @@ static void mma845x_log_error(MMA845x_Handle s, const char *message) {
 }
 #endif /* MMA845X_DEBUG */
 
-static int mma845x_write_reg(MMA845x_Handle s, uint8_t reg, uint8_t val) {
+static int mma845x_write_reg(MMA845x_Handle s, MMA845x_RegisterAddress reg, uint8_t val) {
     uint8_t buffer[2] = {reg, val};
     return s->i2c_write(s, buffer, sizeof(buffer));
 }
 
-static int mma845x_read_reg(MMA845x_Handle s, uint8_t reg, uint8_t *val) {
+static int mma845x_read_reg(MMA845x_Handle s, MMA845x_RegisterAddress reg, uint8_t *val) {
     if (!val) {
         return -1;
     }
@@ -27,6 +27,26 @@ static int mma845x_read_reg(MMA845x_Handle s, uint8_t reg, uint8_t *val) {
         return -1;
     }
     return s->i2c_read(s, val, 1);
+}
+
+/** @brief Modify selected bits of a register (read-modify-write). */
+static int mma845x_update_reg_bits(MMA845x_Handle s, MMA845x_RegisterAddress reg, uint8_t bit_mask, uint8_t val) {
+    uint8_t current = 0x00;
+    if (mma845x_read_reg(s, reg, &current) != 0) {
+        return -1;
+    }
+    current = (uint8_t)((current & ~bit_mask) | (val & bit_mask));
+    return mma845x_write_reg(s, reg, current);
+}
+
+/** @brief Set selected bits of a register to 1. */
+static int mma845x_set_reg_bits(MMA845x_Handle s, MMA845x_RegisterAddress reg, uint8_t bit_mask) {
+    return mma845x_update_reg_bits(s, reg, bit_mask, bit_mask);
+}
+
+/** @brief Clear selected bits of a register to 0. */
+static int mma845x_clear_reg_bits(MMA845x_Handle s, MMA845x_RegisterAddress reg, uint8_t bit_mask) {
+    return mma845x_update_reg_bits(s, reg, bit_mask, 0);
 }
 
 MMA845x_Handle MMA845x_Init(const MMA845x_Config *config) {
@@ -98,27 +118,122 @@ MMA845x_SystemMode MMA845x_GetSystemMode(MMA845x_Handle s) {
     return (MMA845x_SystemMode)sysmod;
 }
 
+/*================== MMA845X_REGADDR_CTRL_REG1 ================*/
+
 void MMA845x_SetActive(MMA845x_Handle s, bool active) {
     if (!s) {
         return ;
     }
 
-    uint8_t ctrl_reg1_reg;
-    if (mma845x_read_reg(s, MMA845X_REGADDR_CTRL_REG1, &ctrl_reg1_reg) != 0) {
-        return ;
-    }
-
-    /* BIT0 = 1 is ACTIVE. */
     if (active) {
-        ctrl_reg1_reg |= 0x01;
+        mma845x_set_reg_bits(s, MMA845X_REGADDR_CTRL_REG1, MMA845X_BIT_MASK(0));
     } else {
-        ctrl_reg1_reg &= 0xFE;
-    }
-
-    if (mma845x_write_reg(s, MMA845X_REGADDR_CTRL_REG1, ctrl_reg1_reg) != 0) {
-        return ;
+        mma845x_clear_reg_bits(s, MMA845X_REGADDR_CTRL_REG1, MMA845X_BIT_MASK(0));
     }
 }
+
+
+MMA845x_Status MMA845x_EnableFastRead(MMA845x_Handle s, bool enable) {
+    if (!s) {
+        return MMA845X_ERROR_INVALID_ARG;
+    }
+
+    MMA845x_SystemMode mode = MMA845x_GetSystemMode(s);
+    if (mode == MMA845X_SYSMODE_INVALID) {
+        return MMA845X_FAIL;
+    } else if (mode != MMA845X_SYSMODE_STANDBY) {
+        MMA845x_SetActive(s, false);
+    }
+
+    if (enable) {
+        if (mma845x_set_reg_bits(s, MMA845X_REGADDR_CTRL_REG1, MMA845X_BIT_MASK(1)) != 0) {
+            return MMA845X_FAIL;
+        }
+    } else {
+        if (mma845x_clear_reg_bits(s, MMA845X_REGADDR_CTRL_REG1, MMA845X_BIT_MASK(1)) != 0) {
+            return MMA845X_FAIL;
+        }
+    }
+
+    if (mode != MMA845X_SYSMODE_STANDBY) {
+        MMA845x_SetActive(s, true);
+    }
+    return MMA845X_OK;
+}
+
+MMA845x_Status MMA845x_EnableLNoise(MMA845x_Handle s, bool enable) {
+    if (!s) {
+        return MMA845X_ERROR_INVALID_ARG;
+    }
+
+    MMA845x_SystemMode mode = MMA845x_GetSystemMode(s);
+    if (mode == MMA845X_SYSMODE_INVALID) {
+        return MMA845X_FAIL;
+    } else if (mode != MMA845X_SYSMODE_STANDBY) {
+        MMA845x_SetActive(s, false);
+    }
+
+    if (enable) {
+        if (mma845x_set_reg_bits(s, MMA845X_REGADDR_CTRL_REG1, MMA845X_BIT_MASK(2)) != 0) {
+            return MMA845X_FAIL;
+        }
+    } else {
+        if (mma845x_clear_reg_bits(s, MMA845X_REGADDR_CTRL_REG1, MMA845X_BIT_MASK(2)) != 0) {
+            return MMA845X_FAIL;
+        }
+    }
+
+    if (mode != MMA845X_SYSMODE_STANDBY) {
+        MMA845x_SetActive(s, true);
+    }
+    return MMA845X_OK;
+}
+
+MMA845x_Status MMA845x_SetDataRateSelection(MMA845x_Handle s, MMA845x_DataRateSelection dr) {
+    if (!s || dr > MMA845X_DR_7) {
+        return MMA845X_ERROR_INVALID_ARG;
+    }
+
+    MMA845x_SystemMode mode = MMA845x_GetSystemMode(s);
+    if (mode == MMA845X_SYSMODE_INVALID) {
+        return MMA845X_FAIL;
+    } else if (mode != MMA845X_SYSMODE_STANDBY) {
+        MMA845x_SetActive(s, false);
+    }
+
+    if (mma845x_update_reg_bits(s, MMA845X_REGADDR_CTRL_REG1, MMA845X_DR_MASK, (dr << 3)) != 0) {
+        return MMA845X_FAIL;
+    }
+
+    if (mode != MMA845X_SYSMODE_STANDBY) {
+        MMA845x_SetActive(s, true);
+    }
+    return MMA845X_OK;
+}
+
+
+MMA845x_Status MMA845x_SetSleepModeRate(MMA845x_Handle s, MMA845x_SleepModeRate aslp_rate) {
+    if (!s || aslp_rate > MMA845X_ASLPRATE_3) {
+        return MMA845X_ERROR_INVALID_ARG;
+    }
+
+    MMA845x_SystemMode mode = MMA845x_GetSystemMode(s);
+    if (mode == MMA845X_SYSMODE_INVALID) {
+        return MMA845X_FAIL;
+    } else if (mode != MMA845X_SYSMODE_STANDBY) {
+        MMA845x_SetActive(s, false);
+    }
+
+    if (mma845x_update_reg_bits(s, MMA845X_REGADDR_CTRL_REG1, MMA845X_ASLPRATE_MASK, (aslp_rate << 6)) != 0) {
+        return MMA845X_FAIL;
+    }
+
+    if (mode != MMA845X_SYSMODE_STANDBY) {
+        MMA845x_SetActive(s, true);
+    }
+    return MMA845X_OK;
+}
+
 
 /** @brief Set Full-scale range. */
 MMA845x_Status MMA845x_SetFullScaleRange(MMA845x_Handle s, MMA845x_FullScaleRange range) {
@@ -201,5 +316,41 @@ MMA845x_Status MMA845x_ReadMeasurement(MMA845x_Handle s, MMA845x_MeasurementData
         return MMA845X_ERROR_INVALID_ARG;
     }
 
+    uint8_t cfg, ctrl;
+    if (mma845x_read_reg(s, MMA845X_REGADDR_XYZ_DATA_CFG, &cfg) != 0 || mma845x_read_reg(s, MMA845X_REGADDR_CTRL_REG1, &ctrl) != 0) {
+        return MMA845X_ERROR_I2C;
+    }
+
+    const uint8_t range = cfg & 0x03u;
+    if (range == MMA845X_FSRANGE_RESERVED) {
+        return MMA845X_ERROR_INVALID_ARG;
+    }
+
+    /* F_READ skips the LSB registers during auto-increment. */
+    const size_t stride = (ctrl & 0x02u) ? 1u : 2u;
+    uint8_t reg = MMA845X_REGADDR_OUT_X_MSB;
+    uint8_t data[6];
+    if (s->i2c_write(s, &reg, 1) != 0 ||
+        s->i2c_read(s, data, 3u * stride) != 0) {
+        return MMA845X_ERROR_I2C;
+    }
+
+    /* Samples are left-aligned, so bit 15 is the sign at every resolution. */
+    const float scale = (float)(2u << range) / 32768.0f;
+    float xyz[3];
+    for (size_t i = 0; i < 3; ++i) {
+        int32_t raw = (int32_t)data[i * stride] << 8;
+        if (stride == 2u) {
+            raw |= data[i * stride + 1u];
+        }
+        if (raw >= 0x8000) {
+            raw -= 0x10000;
+        }
+        xyz[i] = (float)raw * scale;
+    }
+
+    d->x_g = xyz[0];
+    d->y_g = xyz[1];
+    d->z_g = xyz[2];
     return MMA845X_OK;
 }
