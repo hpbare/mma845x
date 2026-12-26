@@ -1,6 +1,5 @@
 #include "mma845x_stm.h"
 #include "mma845x_defs.h"
-#include "stm32f4xx_hal_i2c.h"
 
 #ifdef __has_include
 #if __has_include("FreeRTOS.h") && __has_include("task.h")
@@ -28,7 +27,7 @@ static int mma845x_stm_i2c_write_read(MMA845x_Handle s, const uint8_t *wdata, si
     }
     uint32_t timeout_ms = (ctx->xfer_timeout_ms == 0) ? MMA845X_STM_DEFAULT_TIMEOUT_MS : ctx->xfer_timeout_ms;
     uint16_t dev_addr   = (uint16_t)((uint16_t)MMA845x_STM_GetI2cAddress(s) << 1);
-    return (HAL_I2C_Mem_Read(ctx->i2c_handle, dev_addr, (uint16_t)wdata[1], I2C_MEMADD_SIZE_8BIT, rdata, (uint16_t)rdatalen, timeout_ms) == HAL_OK) ? 0 : -1;
+    return (HAL_I2C_Mem_Read(ctx->i2c_handle, dev_addr, (uint16_t)wdata[0], I2C_MEMADD_SIZE_8BIT, rdata, (uint16_t)rdatalen, timeout_ms) == HAL_OK) ? 0 : -1;
 }
 
 static void mma845x_stm_delay_ms(uint32_t ms) {

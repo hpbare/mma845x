@@ -4,6 +4,10 @@
 #include "mma845x_types.h"
 #include <stdbool.h>
 
+#ifdef __cplusplus
+extern "C" {
+#endif /* __cplusplus */
+
 /** @brief Status code. */
 typedef enum {
     MMA845X_OK                = 0,
@@ -109,9 +113,8 @@ void MMA845x_SetI2cAddress(MMA845x_Handle s, MMA845x_I2cAddress addr);
 
 MMA845x_I2cAddress MMA845x_GetI2cAddress(MMA845x_Handle s);
 
-
-
-
-
+#ifdef __cplusplus
+}
+#endif /* __cplusplus */
 
 #endif /* MMA845X_H_ */

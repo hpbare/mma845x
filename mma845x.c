@@ -83,7 +83,9 @@ MMA845x_Handle MMA845x_Init(const MMA845x_Config *config) {
     mma845x->i2c_write_read  = config->i2c_write_read;
     mma845x->i2c_write = config->i2c_write;
     mma845x->delay_ms  = config->delay_ms;
-    mma845x->regs.ctrl_reg1.F_READ = (config->enable_fast_read) ? 1 : 0;
+    if (config->enable_fast_read) {
+        MMA845X_SET_BIT(mma845x->regs.ctrl_reg1, MMA845X_REGBITMASK_CTRL1_F_READ);
+    }
     mma845x->user_ctx = config->user_ctx;
 #ifdef MMA845X_DEBUG
     mma845x->log_error = config->log_error;
@@ -158,10 +160,14 @@ MMA845x_Status MMA845x_EnableFastRead(MMA845x_Handle s, bool enable) {
         return MMA845X_ERROR_INVALID_ARG;
     }
 
-    const uint8_t mask = MMA845X_BIT_MASK(1);
+    const uint8_t mask = MMA845X_REGBITMASK_CTRL1_F_READ;
     MMA845x_Status status = mma845x_config_reg_bits(s, MMA845X_REGADDR_CTRL_REG1, mask, enable ? mask : 0);
     if (status == MMA845X_OK) {
-        s->regs.ctrl_reg1.F_READ = enable ? 1u : 0u;
+        if (enable) {
+            MMA845X_SET_BIT(s->regs.ctrl_reg1, MMA845X_REGBITMASK_CTRL1_F_READ);
+        } else {
+            MMA845X_CLR_BIT(s->regs.ctrl_reg1, MMA845X_REGBITMASK_CTRL1_F_READ);
+        }
     }
     return status;
 }
@@ -235,8 +241,9 @@ MMA845x_Status MMA845x_SoftwareReset(MMA845x_Handle s) {
         return MMA845X_FAIL;
     }
 
-    s->regs.ctrl_reg1.F_READ = 0;
-    s->regs.xyz_data_cfg.FS  = MMA845X_FSRANGE_2G;
+    s->regs.status       = 0;
+    s->regs.ctrl_reg1    = 0;
+    s->regs.xyz_data_cfg = MMA845X_FSRANGE_2G;
     return MMA845X_OK;
 }
 
@@ -330,9 +337,9 @@ MMA845x_Status MMA845x_SetFullScaleRange(MMA845x_Handle s, MMA845x_FullScaleRang
         return MMA845X_ERROR_INVALID_ARG;
     }
 
-    MMA845x_Status status = mma845x_config_reg_bits(s, MMA845X_REGADDR_XYZ_DATA_CFG, 0x03u, (uint8_t)range);
+    MMA845x_Status status = mma845x_config_reg_bits(s, MMA845X_REGADDR_XYZ_DATA_CFG, MMA845X_REGBITMASK_XYZ_CFG_FS, (uint8_t)range);
     if (status == MMA845X_OK) {
-        s->regs.xyz_data_cfg.FS = (uint8_t)range;
+        s->regs.xyz_data_cfg = (uint8_t)((s->regs.xyz_data_cfg & ~MMA845X_REGBITMASK_XYZ_CFG_FS) | ((uint8_t)range & MMA845X_REGBITMASK_XYZ_CFG_FS));
     }
     return status;
 }
@@ -393,7 +400,7 @@ MMA845x_Status MMA845x_ReadStatusRegister(MMA845x_Handle s) {
         return MMA845X_ERROR_INVALID_ARG;
     }
 
-    if (mma845x_read_reg(s, MMA845X_REGADDR_STATUS, (uint8_t*)&s->regs.status) != MMA845X_OK) {
+    if (mma845x_read_reg(s, MMA845X_REGADDR_STATUS, &s->regs.status) != 0) {
         return MMA845X_ERROR_I2C;
     }
 
@@ -401,35 +408,35 @@ MMA845x_Status MMA845x_ReadStatusRegister(MMA845x_Handle s) {
 }
 
 bool MMA845x_IsOverwritten(MMA845x_Handle s) {
-    return s->regs.status.ZYXOW == 1 ? true : false;
+    return MMA845X_GET_BIT(s->regs.status, MMA845X_REGBITMASK_STATUS_ZYXOW);
 }
 
 bool MMA845x_IsXOverwritten(MMA845x_Handle s) {
-    return s->regs.status.XOW == 1 ? true : false;
+    return MMA845X_GET_BIT(s->regs.status, MMA845X_REGBITMASK_STATUS_XOW);
 }
 
 bool MMA845x_IsYOverwritten(MMA845x_Handle s) {
-    return s->regs.status.YOW == 1 ? true : false;
+    return MMA845X_GET_BIT(s->regs.status, MMA845X_REGBITMASK_STATUS_YOW);
 }
 
 bool MMA845x_IsZOverwritten(MMA845x_Handle s) {
-    return s->regs.status.ZOW == 1 ? true : false;
+    return MMA845X_GET_BIT(s->regs.status, MMA845X_REGBITMASK_STATUS_ZOW);
 }
 
 bool MMA845x_IsNewDataReady(MMA845x_Handle s) {
-    return s->regs.status.ZYXDR == 1 ? true : false;
+    return MMA845X_GET_BIT(s->regs.status, MMA845X_REGBITMASK_STATUS_ZYXDR);
 }
 
 bool MMA845x_IsNewXDataReady(MMA845x_Handle s) {
-    return s->regs.status.XDR == 1 ? true : false;
+    return MMA845X_GET_BIT(s->regs.status, MMA845X_REGBITMASK_STATUS_XDR);
 }
 
 bool MMA845x_IsNewYDataReady(MMA845x_Handle s) {
-    return s->regs.status.YDR == 1 ? true : false;
+    return MMA845X_GET_BIT(s->regs.status, MMA845X_REGBITMASK_STATUS_YDR);
 }
 
 bool MMA845x_IsNewZDataReady(MMA845x_Handle s) {
-    return s->regs.status.ZDR == 1 ? true : false;
+    return MMA845X_GET_BIT(s->regs.status, MMA845X_REGBITMASK_STATUS_ZDR);
 }
 
 MMA845x_Status MMA845x_ReadMeasurement(MMA845x_Handle s, MMA845x_MeasurementData *d) {
@@ -437,13 +444,13 @@ MMA845x_Status MMA845x_ReadMeasurement(MMA845x_Handle s, MMA845x_MeasurementData
         return MMA845X_ERROR_INVALID_ARG;
     }
 
-    const uint8_t fsrange = s->regs.xyz_data_cfg.FS;
+    const uint8_t fsrange = s->regs.xyz_data_cfg & MMA845X_REGBITMASK_XYZ_CFG_FS;
     if (fsrange == MMA845X_FSRANGE_RESERVED) {
         return MMA845X_ERROR_INVALID_ARG;
     }
 
     /* F_READ skips the LSB registers during auto-increment. */
-    const size_t stride = s->regs.ctrl_reg1.F_READ ? 1 /*byte*/ : 2 /*byte*/; /* 8-bit or 12-bit data. */
+    const size_t stride = MMA845X_GET_BIT(s->regs.ctrl_reg1, MMA845X_REGBITMASK_CTRL1_F_READ) ? 1 /*byte*/ : 2 /*byte*/; /* 8-bit or 12-bit data. */
     uint8_t reg = MMA845X_REGADDR_OUT_X_MSB;
     uint8_t data[6];
     if (s->i2c_write_read(s, &reg, 1, data, 3 * stride) != 0) {

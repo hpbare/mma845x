@@ -6,30 +6,9 @@
 struct MMA845x_PrivateHandle {
     MMA845x_I2cAddress address;
     struct {
-        struct {
-            uint8_t XDR:       1;
-            uint8_t YDR:       1;
-            uint8_t ZDR:       1;
-            uint8_t ZYXDR:     1;
-            uint8_t XOW:       1;
-            uint8_t YOW:       1;
-            uint8_t ZOW:       1;
-            uint8_t ZYXOW:     1;
-        } status;
-
-        struct {
-            uint8_t ACTIVE:    1;
-            uint8_t F_READ:    1;
-            uint8_t LNOISE:    1;
-            uint8_t DR:        3;
-            uint8_t ASLP_RATE: 2;
-        } ctrl_reg1;
-
-        struct {
-            uint8_t FS:        2; /* Full-scale range. */
-            uint8_t OFF_23:    2; /* Bit 2, 3 is off. */
-            uint8_t HPF_OUT:   1; /* High-pass filter output. */
-        } xyz_data_cfg;
+        uint8_t status;       /**< Cached STATUS (0x00) register value. */
+        uint8_t ctrl_reg1;    /**< Cached CTRL_REG1 (0x2A) register value. */
+        uint8_t xyz_data_cfg; /**< Cached XYZ_DATA_CFG (0x0E) register value. */
     } regs;
 
     MMA845x_I2cWriteRead i2c_write_read; /**< Platform I2C write and read callback. */

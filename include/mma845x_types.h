@@ -5,8 +5,6 @@
 #include <stddef.h>
 #include "mma845x_defs.h"
 
-#define MMA845X_ACCEL_G(raw)
-
 /** @brief 7-bit I2C device addresses. */
 typedef enum {
     MMA845X_I2C_ADDR_SA0_LOW  = 0x1C, /**< SA0 pin connected to VSS. */
@@ -92,18 +90,18 @@ typedef enum {
     MMA845X_DR_4 = 0x04,    /**< ODR: 50   Hz, Period: 20   ms. */
     MMA845X_DR_5 = 0x05,    /**< ODR: 12.5 Hz, Period: 80   ms. */
     MMA845X_DR_6 = 0x06,    /**< ODR: 6.25 Hz, Period: 160  ms. */
-    MMA845X_DR_7 = 0x07,    /**< ODR: 1.56 Hz, Period: 640  ms. */
-    MMA845X_DR_MASK = (MMA845X_BIT_MASK(3) | MMA845X_BIT_MASK(4) | MMA845X_BIT_MASK(5)) /**< Bits mask. */
+    MMA845X_DR_7 = 0x07     /**< ODR: 1.56 Hz, Period: 640  ms. */
 } MMA845x_DataRateSelection;
+#define MMA845X_DR_MASK MMA845X_REGBITMASK_CTRL1_DR
 
 /** @brief Auto-wake sample frequency when the device is in sleep mode. */
 typedef enum {
     MMA845X_ASLPRATE_0 = 0x00,  /**< Freq: 50Hz.   */
     MMA845X_ASLPRATE_1 = 0x01,  /**< Freq: 12.5Hz. */
     MMA845X_ASLPRATE_2 = 0x02,  /**< Freq: 6.25Hz. */
-    MMA845X_ASLPRATE_3 = 0x03,  /**< Freq: 1.56Hz. */
-    MMA845X_ASLPRATE_MASK = (MMA845X_BIT_MASK(6) | MMA845X_BIT_MASK(7)) /**< Bits mask. */
+    MMA845X_ASLPRATE_3 = 0x03   /**< Freq: 1.56Hz. */
 } MMA845x_SleepModeRate;
+#define MMA845X_ASLPRATE_MASK MMA845X_REGBITMASK_CTRL1_ASLP_RATE
 /** @brief Sensor Measurement Data. */
 typedef struct {
     float x_g;
