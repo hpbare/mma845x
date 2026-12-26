@@ -32,10 +32,10 @@ struct MMA845x_PrivateHandle {
         } xyz_data_cfg;
     } regs;
 
-    MMA845x_I2cRead    i2c_read;  /**< Platform I2C read callback. */
-    MMA845x_I2cWrite   i2c_write; /**< Platform I2C write callback. */
-    MMA845x_DelayMs    delay_ms;  /**< Platform millisecond delay callback. */
-    void               *user_ctx;
+    MMA845x_I2cWriteRead i2c_write_read; /**< Platform I2C write and read callback. */
+    MMA845x_I2cWrite     i2c_write;      /**< Platform I2C write callback. */
+    MMA845x_DelayMs      delay_ms;       /**< Platform millisecond delay callback. */
+    void                 *user_ctx;
 #ifdef MMA845X_DEBUG
     void (*log_error)(const char *message); /**< Log error function for debugging */
 #endif /* MMA845X_DEBUG */

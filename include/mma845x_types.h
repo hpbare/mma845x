@@ -114,10 +114,10 @@ typedef struct {
 typedef struct MMA845x_PrivateHandle *MMA845x_Handle;
 
 /** @brief Platform I2C write callback. Returns 0 on success. */
-typedef int (*MMA845x_I2cWrite)(MMA845x_Handle s, const uint8_t *data, size_t len);
+typedef int (*MMA845x_I2cWrite)(MMA845x_Handle s, const uint8_t *wdata, size_t wdatalen);
 
-/** @brief Platform I2C read callback. Returns 0 on success. */
-typedef int (*MMA845x_I2cRead)(MMA845x_Handle s, uint8_t *data, size_t len);
+/** @brief Platform I2C write and read callback (Repeated Start). Returns 0 on success. */
+typedef int (*MMA845x_I2cWriteRead)(MMA845x_Handle s, const uint8_t *wdata, size_t wdatalen, uint8_t *rdata, size_t rdatalen);
 
 /** @brief Platform blocking delay callback, in milliseconds. */
 typedef void (*MMA845x_DelayMs)(uint32_t ms);

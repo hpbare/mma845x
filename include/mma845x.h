@@ -16,8 +16,8 @@ typedef enum {
 typedef struct {
     MMA845x_I2cAddress address;          /**< I2C Address. */
     bool               enable_fast_read; /**< Enable Fast Read */
-    MMA845x_I2cRead    i2c_read;         /**< Platform I2C read callback. */
     MMA845x_I2cWrite   i2c_write;        /**< Platform I2C write callback. */
+    MMA845x_I2cWriteRead i2c_write_read; /**< Platform I2C write then read callback. */
     MMA845x_DelayMs    delay_ms;         /**< Platform millisecond delay callback. */
     void               *user_ctx;        /**< User context. */
 #ifdef MMA845X_DEBUG

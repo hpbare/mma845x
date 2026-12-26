@@ -34,7 +34,7 @@ extern "C" {
 #endif /* __cplusplus */
 
 
-#define MMA845X_STM_DEFAULT_TIMEOUT_MS 1000
+#define MMA845X_STM_DEFAULT_TIMEOUT_MS HAL_MAX_DELAY
 
 typedef struct {
 	I2C_HandleTypeDef *i2c_handle;     /**< STM32 HAL I2C master handle. */

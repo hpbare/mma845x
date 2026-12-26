@@ -2,7 +2,7 @@
 #define MMA845X_DEFS_H_
 
 #define MMA845X_BIT_MASK(n)        (1u << (n))
-#define MMA845X_SET_BIT(reg, mask) ((reg) != (uint8_t)(mask))
+#define MMA845X_SET_BIT(reg, mask) ((reg) |= (uint8_t)(mask))
 #define MMA845X_CLR_BIT(reg, mask) ((reg) &= (uint8_t)~(mask))
 
 /** @brief MMA845x Register Address. */

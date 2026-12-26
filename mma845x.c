@@ -24,10 +24,7 @@ static int mma845x_read_reg(MMA845x_Handle s, MMA845x_RegisterAddress reg, uint8
         return -1;
     }
     uint8_t reg_addr = (uint8_t)reg;
-    if (s->i2c_write(s, &reg_addr, 1) != 0) {
-        return -1;
-    }
-    return s->i2c_read(s, val, 1);
+    return s->i2c_write_read(s, &reg_addr, sizeof(reg_addr), val, 1);
 }
 
 /** @brief Modify selected bits of a register (read-modify-write). */
@@ -83,7 +80,7 @@ MMA845x_Handle MMA845x_Init(const MMA845x_Config *config) {
         return NULL;
     }
     mma845x->address   = config->address;
-    mma845x->i2c_read  = config->i2c_read;
+    mma845x->i2c_write_read  = config->i2c_write_read;
     mma845x->i2c_write = config->i2c_write;
     mma845x->delay_ms  = config->delay_ms;
     mma845x->regs.ctrl_reg1.F_READ = (config->enable_fast_read) ? 1 : 0;
@@ -92,9 +89,9 @@ MMA845x_Handle MMA845x_Init(const MMA845x_Config *config) {
     mma845x->log_error = config->log_error;
 #endif /* MMA845X_DEBUG */
 
-    if (!mma845x->i2c_read || !mma845x->i2c_write || !mma845x->delay_ms) {
+    if (!mma845x->i2c_write_read || !mma845x->i2c_write || !mma845x->delay_ms) {
 #ifdef MMA845X_DEBUG
-        mma845x_log_error(mma845x, "i2c_read, i2c_write or delay_ms is NULL.");
+        mma845x_log_error(mma845x, "i2c_write_read, i2c_write or delay_ms is NULL.");
 #endif /* MMA845X_DEBUG */
         free(mma845x);
         return NULL;
@@ -109,9 +106,9 @@ void MMA845x_Destroy(MMA845x_Handle s) {
 }
 
 MMA845x_DeviceId MMA845x_GetDeviceId(MMA845x_Handle s) {
-    if (!s || !s->i2c_read) {
+    if (!s || !s->i2c_write_read) {
 #ifdef MMA845X_DEBUG
-        mma845x_log_error(s, "s or s->i2c_read is NULL.");
+        mma845x_log_error(s, "s or s->i2c_write_read is NULL.");
 #endif /* MMA845X_DEBUG */
         return MMA845X_DEVICEID_NONE;
     }
@@ -449,7 +446,7 @@ MMA845x_Status MMA845x_ReadMeasurement(MMA845x_Handle s, MMA845x_MeasurementData
     const size_t stride = s->regs.ctrl_reg1.F_READ ? 1 /*byte*/ : 2 /*byte*/; /* 8-bit or 12-bit data. */
     uint8_t reg = MMA845X_REGADDR_OUT_X_MSB;
     uint8_t data[6];
-    if (s->i2c_write(s, &reg, 1) != 0 || s->i2c_read(s, data, 3u * stride) != 0) {
+    if (s->i2c_write_read(s, &reg, 1, data, 3 * stride) != 0) {
         return MMA845X_ERROR_I2C;
     }
 
