@@ -19,7 +19,7 @@ typedef enum {
 /** @brief Sensor configurations. */
 typedef struct {
     MMA845x_I2cAddress address;          /**< I2C Address. */
-    bool               enable_fast_read; /**< Enable Fast Read */
+    // bool               enable_fast_read; /**< Enable Fast Read */
     MMA845x_I2cWrite   i2c_write;        /**< Platform I2C write callback. */
     MMA845x_I2cWriteRead i2c_write_read; /**< Platform I2C write then read callback. */
     MMA845x_DelayMs    delay_ms;         /**< Platform millisecond delay callback. */
@@ -37,19 +37,58 @@ MMA845x_Handle MMA845x_Init(const MMA845x_Config *config);
 
 void MMA845x_Destroy(MMA845x_Handle s);
 
+/**
+ * @brief Get MMA845x device ID.
+ * @note Register: WHO_AM_I.
+ * @param s MMA845x handle.
+ * @return MMA845x device ID.
+ */
 MMA845x_DeviceId MMA845x_GetDeviceId(MMA845x_Handle s);
 
+/*================== MMA845X_REGADDR_SYSMOD ================*/
+
+/**
+ * @brief Get current system mode.
+ * @note Register: SYSMOD.
+ * @param[in] s MMA845x handle.
+ * @return MMA845X_SYSMODE_INVALID on fail, other on success.
+ */
 MMA845x_SystemMode MMA845x_GetSystemMode(MMA845x_Handle s);
 
 /** @brief Set Full-scale range. */
 MMA845x_Status MMA845x_SetFullScaleRange(MMA845x_Handle s, MMA845x_FullScaleRange range);
+
+/** @brief Enable or disable high-pass filtered output data. */
+MMA845x_Status MMA845x_EnableHighPassFilter(MMA845x_Handle s, bool enable);
+
+/** @brief Bypass high-pass filter for pulse processing function. */
+MMA845x_Status MMA845x_BypassHighPassFilter(MMA845x_Handle s, bool bypass);
+
+/** @brief Enable low-pass filter for pulse processing function. */
+MMA845x_Status MMA845x_EnableLowPassFilter(MMA845x_Handle s, bool enable);
 
 /** @brief Set High Pass Filter. */
 MMA845x_Status MMA845x_SetHighPassFilter(MMA845x_Handle s, MMA845x_HpfCutoff cutoff);
 
 MMA845x_Status MMA845x_ReadMeasurement(MMA845x_Handle s, MMA845x_MeasurementData *d);
 
+/*================== MMA845X_REGADDR_STATUS ================*/
 
+bool MMA845x_IsOverwritten(MMA845x_Handle s);
+
+bool MMA845x_IsXOverwritten(MMA845x_Handle s);
+
+bool MMA845x_IsYOverwritten(MMA845x_Handle s);
+
+bool MMA845x_IsZOverwritten(MMA845x_Handle s);
+
+bool MMA845x_IsNewDataReady(MMA845x_Handle s);
+
+bool MMA845x_IsNewXDataReady(MMA845x_Handle s);
+
+bool MMA845x_IsNewYDataReady(MMA845x_Handle s);
+
+bool MMA845x_IsNewZDataReady(MMA845x_Handle s);
 
 /** @brief Enable or disable Active Mode. */
 void MMA845x_SetActive(MMA845x_Handle s, bool active);
@@ -101,9 +140,6 @@ MMA845x_Status MMA845x_EnableInterrupt(MMA845x_Handle s, uint8_t sources, bool e
 
 /** @brief Route one or more interrupt sources to INT1 or INT2 pin. */
 MMA845x_Status MMA845x_SetInterruptPin(MMA845x_Handle s, uint8_t sources, MMA845x_InterruptPin pin);
-
-
-
 
 /*====== Utility APIs ========*/
 

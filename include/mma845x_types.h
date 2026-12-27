@@ -79,7 +79,7 @@ typedef enum {
     MMA845X_HPFCUTOFF_1    = 0x01,
     MMA845X_HPFCUTOFF_2    = 0x02,
     MMA845X_HPFCUTOFF_3    = 0x03,
-    MMA845X_HPFCUTOFF_NONE = 0xFF,
+    // MMA845X_HPFCUTOFF_NONE = 0xFF,
 } MMA845x_HpfCutoff;
 
 typedef enum {
