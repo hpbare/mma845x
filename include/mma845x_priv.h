@@ -5,6 +5,7 @@
 
 struct MMA845x_PrivateHandle {
     MMA845x_I2cAddress   address;
+    MMA845x_DeviceId     device_id;
     MMA845x_I2cWriteRead i2c_write_read; /**< Platform I2C write and read callback. */
     MMA845x_I2cWrite     i2c_write;      /**< Platform I2C write callback. */
     MMA845x_DelayMs      delay_ms;       /**< Platform millisecond delay callback. */

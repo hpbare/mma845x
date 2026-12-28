@@ -1,10 +1,11 @@
 #ifndef MMA845X_DEFS_H_
 #define MMA845X_DEFS_H_
 
-#define MMA845X_BIT_MASK(n)        (1u << (n))
-#define MMA845X_GET_BIT(reg, mask) (((reg) & (uint8_t)(mask)) != 0)
-#define MMA845X_SET_BIT(reg, mask) ((reg) |= (uint8_t)(mask))
-#define MMA845X_CLR_BIT(reg, mask) ((reg) &= (uint8_t)~(mask))
+#define MMA845X_BIT_MASK(n)         (1u << (n))
+#define MMA845X_GET_BIT(reg, mask)  (((reg) & (uint8_t)(mask)) != 0)
+#define MMA845X_SET_BIT(reg, mask)  ((reg) |= (uint8_t)(mask))
+#define MMA845X_CLR_BIT(reg, mask)  ((reg) &= (uint8_t)~(mask))
+#define MMA845X_GET_BITS(reg, mask) ((reg) & (uint8_t)(mask))
 
 /** @brief MMA845x Register Address. */
 typedef enum {
@@ -94,6 +95,9 @@ typedef enum {
 /* 0x11: PL_CFG */
 #define MMA845X_REGBITMASK_PL_CFG_PL_EN      MMA845X_BIT_MASK(6)
 #define MMA845X_REGBITMASK_PL_CFG_DBCNTM     MMA845X_BIT_MASK(7)
+
+/* 0x11: PL_CFG */
+#define MMA845X_REGBITMASK_PL_COUNT          (0xFF)
 
 /* 0x13: PL_BF_ZCOMP */
 #define MMA845X_REGBITMASK_PL_ZLOCK          (MMA845X_BIT_MASK(2) | MMA845X_BIT_MASK(1) | MMA845X_BIT_MASK(0))

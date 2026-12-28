@@ -102,6 +102,20 @@ typedef enum {
     MMA845X_ASLPRATE_3 = 0x03   /**< Freq: 1.56Hz. */
 } MMA845x_SleepModeRate;
 #define MMA845X_ASLPRATE_MASK MMA845X_REGBITMASK_CTRL1_ASLP_RATE
+
+typedef enum {
+    MMA845X_DEBOUNCE_DECREMENT = 0x00,
+    MMA845X_DEBOUNCE_CLEAR = 0x01
+} MMA845x_DebounceMode;
+
+typedef struct {
+    uint8_t NEWLP: 1;
+    uint8_t LO:    1;
+    uint8_t LAPO:  2;
+    uint8_t BAFRO: 1;
+} MMA845x_Orientation;
+
+
 /** @brief Sensor Measurement Data. */
 typedef struct {
     float x_g;
