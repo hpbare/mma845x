@@ -97,7 +97,7 @@ MMA845x_Handle MMA845x_Init(const MMA845x_Config *config) {
         goto error;
     }
     mma845x->device_id = MMA845x_GetDeviceId(mma845x);
-    if ((mma845x->device_id != MMA845X_DEVICEID_MMA8451) || (mma845x->device_id != MMA845X_DEVICEID_MMA8452) || (mma845x->device_id != MMA845X_DEVICEID_MMA8453)) {
+    if ((mma845x->device_id != MMA845X_DEVICEID_MMA8451) && (mma845x->device_id != MMA845X_DEVICEID_MMA8452) && (mma845x->device_id != MMA845X_DEVICEID_MMA8453)) {
 #ifdef MMA845X_DEBUG
         mma845x_log_error(mma845x, "Failed to get device ID.");
 #endif /* MMA845X_DEBUG */
