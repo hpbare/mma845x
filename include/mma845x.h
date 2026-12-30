@@ -137,6 +137,29 @@ MMA845x_Status MMA845x_SetFreefallMotionThreshold(MMA845x_Handle mma845x, uint8_
 
 MMA845x_Status MMA845x_SetFreefallMotionDebounceSampleCount(MMA845x_Handle mma845x, uint8_t dscount);
 
+
+/*================== MMA845X_REGADDR_TRANSIENT_CFG ================*/
+
+MMA845x_Status MMA845x_EnableTransientEventLatch(MMA845x_Handle mma845x, bool enable);
+
+MMA845x_Status MMA845x_SetTransientAxes(MMA845x_Handle mma845x, uint8_t axes);
+
+MMA845x_Status MMA845x_BypassTransientHighPassFilter(MMA845x_Handle mma845x, bool bypass);
+
+/*================== MMA845X_REGADDR_TRANSIENT_SRC ================*/
+
+MMA845x_Status MMA845x_GetTransientStatus(MMA845x_Handle mma845x, MMA845x_TransientStatus *tstatus);
+
+/*================== MMA845X_REGADDR_TRANSIENT_THS ================*/
+
+MMA845x_Status MMA845x_SelectTransientDebounceCounterMode(MMA845x_Handle mma845x, MMA845x_DebounceCounterMode dcmode);
+
+MMA845x_Status MMA845x_SetTransientThreshold(MMA845x_Handle mma845x, uint8_t threshold);
+
+/*================== MMA845X_REGADDR_TRANSIENT_COUNT ================*/
+
+MMA845x_Status MMA845x_SetTransientDebounceSampleCount(MMA845x_Handle mma845x, uint8_t dscount);
+
 /*================== MMA845X_REGADDR_STATUS ================*/
 
 bool MMA845x_IsOverwritten(MMA845x_Handle mma845x);

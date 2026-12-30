@@ -111,11 +111,23 @@ typedef enum {
 
 #define MMA845X_FFMT_THRESHOLD_MIN 0x00
 #define MMA845X_FFMT_THRESHOLD_MAX 0x7F
+#define MMA845X_TRANSIENT_THRESHOLD_MIN 0x00
+#define MMA845X_TRANSIENT_THRESHOLD_MAX 0x7F
+#define MMA845X_PULSE_THRESHOLD_MIN 0x00
+#define MMA845X_PULSE_THRESHOLD_MAX 0x7F
 
 typedef enum {
     MMA845X_FMMODE_FREEFALL = 0,
     MMA845X_FMMODE_MOTION   = 1
 } MMA845x_FreefallMotionMode;
+
+
+typedef struct {
+    uint8_t NEWLP: 1;
+    uint8_t LO:    1;
+    uint8_t LAPO:  2;
+    uint8_t BAFRO: 1;
+} MMA845x_Orientation;
 
 typedef struct {
     bool EA:    1;
@@ -128,6 +140,30 @@ typedef struct {
     bool XHP:   1;
 } MMA845x_FreefallMotionStatus;
 
+typedef struct {
+    bool _res7:       1;
+    bool EA:          1;
+    bool ZTRANSE:     1;
+    bool Z_Trans_Pol: 1;
+    bool YTRANSE:     1;
+    bool Y_Trans_Pol: 1;
+    bool XTRANSE:     1;
+    bool X_Trans_Pol: 1;
+} MMA845x_TransientStatus;
+
+
+typedef struct {
+    uint8_t EA:   1;   /* Event active flag. Default value: 0. (0: No interrupt has been generated; 1: One or more interrupt events have been generated) */
+    uint8_t AxZ:  1;   /* Z-axis event. Default value: 0. (0: No interrupt; 1: Z-axis event has occurred) */
+    uint8_t AxY:  1;   /* Y-axis event. Default value: 0. (0: No interrupt; 1: Y-axis event has occurred) */
+    uint8_t AxX:  1;   /* X-axis event. Default value: 0. (0: No interrupt; 1: X-axis event has occurred) */
+    uint8_t DPE:  1;   /* Double pulse on first event. Default value: 0. (0: Single-pulse event triggered interrupt; 1: Double pulse event triggered interrupt) */
+    uint8_t PolZ: 1;   /* Pulse polarity of Z-axis event. Default value: 0. (0: Pulse event that triggered interrupt was positive; 1: Pulse event that triggered interrupt was negative) */
+    uint8_t PolY: 1;   /* Pulse polarity of Y-axis event. Default value: 0. (0: Pulse event that triggered interrupt was positive; 1: Pulse event that triggered interrupt was negative) */
+    uint8_t PolX: 1;   /* Pulse polarity of X-axis event. Default value: 0. (0: Pulse event that triggered interrupt was positive; 1: Pulse event that triggered interrupt was negative) */
+} MMA845x_PulseStatus;
+
+
 /** @brief Axis selection bitmask. */
 typedef enum {
     MMA845X_AXIS_X   = MMA845X_BIT_MASK(0),
@@ -136,12 +172,6 @@ typedef enum {
     MMA845X_AXIS_ALL = (MMA845X_AXIS_X | MMA845X_AXIS_Y | MMA845X_AXIS_Z)
 } MMA845x_Axis;
 
-typedef struct {
-    uint8_t NEWLP: 1;
-    uint8_t LO:    1;
-    uint8_t LAPO:  2;
-    uint8_t BAFRO: 1;
-} MMA845x_Orientation;
 
 
 /** @brief Sensor Measurement Data. */
