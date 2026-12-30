@@ -14,23 +14,23 @@ static void mma845x_log_error(MMA845x_Handle mma845x, const char *message) {
 }
 #endif /* MMA845X_DEBUG */
 
-static MMA845x_Status mma845x_write_reg(MMA845x_Handle mma845x, MMA845x_RegisterAddress reg, uint8_t val) {
-    uint8_t buffer[2] = {reg, val};
+static MMA845x_Status mma845x_write_reg(MMA845x_Handle mma845x, MMA845x_RegisterAddress reg, uint8_t value) {
+    uint8_t buffer[2] = {reg, value};
     return mma845x->i2c_write(mma845x, buffer, sizeof(buffer)) == 0 ? MMA845X_OK : MMA845X_ERROR_I2C;
 }
 
-static MMA845x_Status mma845x_read_reg(MMA845x_Handle mma845x, MMA845x_RegisterAddress reg, uint8_t *val) {
-    if (!val) {
+static MMA845x_Status mma845x_read_reg(MMA845x_Handle mma845x, MMA845x_RegisterAddress reg, uint8_t *value) {
+    if (!value) {
         return MMA845X_ERROR_INVALID_ARG;
     }
     uint8_t reg_addr = (uint8_t)reg;
-    return mma845x->i2c_write_read(mma845x, &reg_addr, sizeof(reg_addr), val, 1) == 0 ? MMA845X_OK : MMA845X_ERROR_I2C;
+    return mma845x->i2c_write_read(mma845x, &reg_addr, sizeof(reg_addr), value, 1) == 0 ? MMA845X_OK : MMA845X_ERROR_I2C;
 }
 
 /** @brief Modify selected bits of a register (read-modify-write). */
-static MMA845x_Status mma845x_update_reg_bits(MMA845x_Handle mma845x, MMA845x_RegisterAddress reg, uint8_t bit_mask, uint8_t val) {
-    if (bit_mask == UINT8_MAX) {
-        return mma845x_write_reg(mma845x, reg, val);
+static MMA845x_Status mma845x_update_reg_bits(MMA845x_Handle mma845x, MMA845x_RegisterAddress reg, uint8_t bitmask, uint8_t value) {
+    if (bitmask == UINT8_MAX) {
+        return mma845x_write_reg(mma845x, reg, value);
     }
 
     uint8_t current = 0x00;
@@ -38,39 +38,46 @@ static MMA845x_Status mma845x_update_reg_bits(MMA845x_Handle mma845x, MMA845x_Re
     if (s != MMA845X_OK) {
         return s;
     }
-    current = (uint8_t)((current & ~bit_mask) | (val & bit_mask));
+    current = (uint8_t)((current & ~bitmask) | (value & bitmask));
     return mma845x_write_reg(mma845x, reg, current);
 }
 
 /** @brief Set selected bits of a register to 1. */
-static MMA845x_Status mma845x_set_reg_bits(MMA845x_Handle mma845x, MMA845x_RegisterAddress reg, uint8_t bit_mask) {
-    return mma845x_update_reg_bits(mma845x, reg, bit_mask, bit_mask);
+static MMA845x_Status mma845x_set_reg_bits(MMA845x_Handle mma845x, MMA845x_RegisterAddress reg, uint8_t bitmask) {
+    return mma845x_update_reg_bits(mma845x, reg, bitmask, bitmask);
 }
 
 /** @brief Clear selected bits of a register to 0. */
-static MMA845x_Status mma845x_clear_reg_bits(MMA845x_Handle mma845x, MMA845x_RegisterAddress reg, uint8_t bit_mask) {
-    return mma845x_update_reg_bits(mma845x, reg, bit_mask, 0);
+static MMA845x_Status mma845x_clear_reg_bits(MMA845x_Handle mma845x, MMA845x_RegisterAddress reg, uint8_t bitmask) {
+    return mma845x_update_reg_bits(mma845x, reg, bitmask, 0);
 }
 
 /** @brief Configure bits in standby and restore the previous ACTIVE state. */
-static MMA845x_Status mma845x_config_reg_bits(MMA845x_Handle mma845x, MMA845x_RegisterAddress reg, uint8_t bit_mask, uint8_t val) {
-    MMA845x_SystemMode mode = MMA845x_GetSystemMode(mma845x);
-    if (mode == MMA845X_SYSMODE_INVALID) {
-        return MMA845X_ERROR_I2C;
+static MMA845x_Status mma845x_config_reg_bits(MMA845x_Handle mma845x, MMA845x_RegisterAddress reg, uint8_t bitmask, uint8_t value) {
+    uint8_t ctrl_reg1;
+    MMA845x_Status s = mma845x_read_reg(mma845x, MMA845X_REGADDR_CTRL_REG1, &ctrl_reg1);
+    if (s != MMA845X_OK) {
+        return s;
     }
 
-    const bool was_active = mode != MMA845X_SYSMODE_STANDBY;
-    if (was_active && mma845x_clear_reg_bits(mma845x, MMA845X_REGADDR_CTRL_REG1, MMA845X_BIT_MASK(0)) != MMA845X_OK) {
-        return MMA845X_ERROR_I2C;
+    const uint8_t active_mask = MMA845X_REGBMASK_CTRL1_ACTIVE;
+    const bool is_active = MMA845X_GET_BIT(ctrl_reg1, active_mask);
+    if (is_active) {
+        s = mma845x_write_reg(mma845x, MMA845X_REGADDR_CTRL_REG1, (uint8_t)(ctrl_reg1 & ~active_mask));
+        if (s != MMA845X_OK) {
+            return s;
+        }
     }
 
-    MMA845x_Status ret = mma845x_update_reg_bits(mma845x, reg, bit_mask, val);
-
-    /* Attempt to restore ACTIVE even when the configuration write failed. */
-    if (was_active && mma845x_set_reg_bits(mma845x, MMA845X_REGADDR_CTRL_REG1, MMA845X_BIT_MASK(0)) != MMA845X_OK) {
-        return MMA845X_ERROR_I2C;
+    s = mma845x_update_reg_bits(mma845x, reg, bitmask, value);
+    if (is_active) {
+        MMA845x_Status s2 = mma845x_set_reg_bits(mma845x, MMA845X_REGADDR_CTRL_REG1, active_mask);
+        if (s2 != MMA845X_OK) {
+            return s2;
+        }
     }
-    return ret;
+
+    return s;
 }
 
 MMA845x_Handle MMA845x_Init(const MMA845x_Config *config) {
@@ -310,9 +317,9 @@ MMA845x_Status MMA845x_GetOrientationStatus(MMA845x_Handle mma845x, MMA845x_Orie
     }
 
     uint8_t value = 0x00;
-    MMA845x_Status ret = mma845x_read_reg(mma845x, MMA845X_REGADDR_PL_STATUS, &value);
-    if (ret != MMA845X_OK) {
-        return ret;
+    MMA845x_Status s = mma845x_read_reg(mma845x, MMA845X_REGADDR_PL_STATUS, &value);
+    if (s != MMA845X_OK) {
+        return s;
     }
 
     status->NEWLP = MMA845X_GET_BIT(value, MMA845X_REGBMASK_PL_STATUS_NEWLP);
@@ -383,17 +390,17 @@ MMA845x_Status MMA845x_SetFreefallMotionAxes(MMA845x_Handle mma845x, uint8_t axe
     }
 
     const uint8_t mask = (uint8_t)(MMA845X_REGBMASK_FF_MT_CFG_XEFE | MMA845X_REGBMASK_FF_MT_CFG_YEFE | MMA845X_REGBMASK_FF_MT_CFG_ZEFE);
-    uint8_t val = 0x00;
+    uint8_t value = 0x00;
     if (axes & MMA845X_AXIS_X) {
-        val |= MMA845X_REGBMASK_FF_MT_CFG_XEFE;
+        value |= MMA845X_REGBMASK_FF_MT_CFG_XEFE;
     }
     if (axes & MMA845X_AXIS_Y) {
-        val |= MMA845X_REGBMASK_FF_MT_CFG_YEFE;
+        value |= MMA845X_REGBMASK_FF_MT_CFG_YEFE;
     }
     if (axes & MMA845X_AXIS_Z) {
-        val |= MMA845X_REGBMASK_FF_MT_CFG_ZEFE;
+        value |= MMA845X_REGBMASK_FF_MT_CFG_ZEFE;
     }
-    return mma845x_config_reg_bits(mma845x, MMA845X_REGADDR_FF_MT_CFG, mask, val);
+    return mma845x_config_reg_bits(mma845x, MMA845X_REGADDR_FF_MT_CFG, mask, value);
 }
 
 /*================== MMA845X_REGADDR_FF_MT_SRC ===================*/
@@ -467,17 +474,17 @@ MMA845x_Status MMA845x_SetTransientAxes(MMA845x_Handle mma845x, uint8_t axes) {
     }
 
     const uint8_t mask = (uint8_t)(MMA845X_REGBMASK_TRANSIENT_CFG_XTEFE | MMA845X_REGBMASK_TRANSIENT_CFG_YTEFE | MMA845X_REGBMASK_TRANSIENT_CFG_ZTEFE);
-    uint8_t val = 0x00;
+    uint8_t value = 0x00;
     if (axes & MMA845X_AXIS_X) {
-        val |= MMA845X_REGBMASK_TRANSIENT_CFG_XTEFE;
+        value |= MMA845X_REGBMASK_TRANSIENT_CFG_XTEFE;
     }
     if (axes & MMA845X_AXIS_Y) {
-        val |= MMA845X_REGBMASK_TRANSIENT_CFG_YTEFE;
+        value |= MMA845X_REGBMASK_TRANSIENT_CFG_YTEFE;
     }
     if (axes & MMA845X_AXIS_Z) {
-        val |= MMA845X_REGBMASK_TRANSIENT_CFG_ZTEFE;
+        value |= MMA845X_REGBMASK_TRANSIENT_CFG_ZTEFE;
     }
-    return mma845x_config_reg_bits(mma845x, MMA845X_REGADDR_TRANSIENT_CFG, mask, val);
+    return mma845x_config_reg_bits(mma845x, MMA845X_REGADDR_TRANSIENT_CFG, mask, value);
 }
 
 MMA845x_Status MMA845x_BypassTransientHighPassFilter(MMA845x_Handle mma845x, bool bypass) {
@@ -571,17 +578,17 @@ MMA845x_Status MMA845x_SetSinglePulseAxes(MMA845x_Handle mma845x, uint8_t axes) 
     }
 
     const uint8_t mask = (uint8_t)(MMA845X_REGBMASK_PULSE_CFG_XSPEFE | MMA845X_REGBMASK_PULSE_CFG_YSPEFE | MMA845X_REGBMASK_PULSE_CFG_ZSPEFE);
-    uint8_t val = 0x00;
+    uint8_t value = 0x00;
     if (axes & MMA845X_AXIS_X) {
-        val |= MMA845X_REGBMASK_PULSE_CFG_XSPEFE;
+        value |= MMA845X_REGBMASK_PULSE_CFG_XSPEFE;
     }
     if (axes & MMA845X_AXIS_Y) {
-        val |= MMA845X_REGBMASK_PULSE_CFG_YSPEFE;
+        value |= MMA845X_REGBMASK_PULSE_CFG_YSPEFE;
     }
     if (axes & MMA845X_AXIS_Z) {
-        val |= MMA845X_REGBMASK_PULSE_CFG_ZSPEFE;
+        value |= MMA845X_REGBMASK_PULSE_CFG_ZSPEFE;
     }
-    return mma845x_config_reg_bits(mma845x, MMA845X_REGADDR_PULSE_CFG, mask, val);
+    return mma845x_config_reg_bits(mma845x, MMA845X_REGADDR_PULSE_CFG, mask, value);
 }
 
 MMA845x_Status MMA845x_SetDoublePulseAxes(MMA845x_Handle mma845x, uint8_t axes) {
@@ -590,17 +597,17 @@ MMA845x_Status MMA845x_SetDoublePulseAxes(MMA845x_Handle mma845x, uint8_t axes) 
     }
 
     const uint8_t mask = (uint8_t)(MMA845X_REGBMASK_PULSE_CFG_XDPEFE | MMA845X_REGBMASK_PULSE_CFG_YDPEFE | MMA845X_REGBMASK_PULSE_CFG_ZDPEFE);
-    uint8_t val = 0x00;
+    uint8_t value = 0x00;
     if (axes & MMA845X_AXIS_X) {
-        val |= MMA845X_REGBMASK_PULSE_CFG_XDPEFE;
+        value |= MMA845X_REGBMASK_PULSE_CFG_XDPEFE;
     }
     if (axes & MMA845X_AXIS_Y) {
-        val |= MMA845X_REGBMASK_PULSE_CFG_YDPEFE;
+        value |= MMA845X_REGBMASK_PULSE_CFG_YDPEFE;
     }
     if (axes & MMA845X_AXIS_Z) {
-        val |= MMA845X_REGBMASK_PULSE_CFG_ZDPEFE;
+        value |= MMA845X_REGBMASK_PULSE_CFG_ZDPEFE;
     }
-    return mma845x_config_reg_bits(mma845x, MMA845X_REGADDR_PULSE_CFG, mask, val);
+    return mma845x_config_reg_bits(mma845x, MMA845X_REGADDR_PULSE_CFG, mask, value);
 }
 
 
@@ -784,7 +791,9 @@ MMA845x_Status MMA845x_SoftwareReset(MMA845x_Handle mma845x) {
         return MMA845X_ERROR_INVALID_ARG;
     }
 
-    return mma845x_set_reg_bits(mma845x, MMA845X_REGADDR_CTRL_REG2, MMA845X_BIT_MASK(6));
+    MMA845x_Status s = mma845x_set_reg_bits(mma845x, MMA845X_REGADDR_CTRL_REG2, MMA845X_BIT_MASK(6));
+    mma845x->delay_ms(MMA845X_BOOT_TIME_MS);
+    return s;
 }
 
 MMA845x_Status MMA845x_EnableSelfTest(MMA845x_Handle mma845x, bool enable) {
@@ -1088,10 +1097,16 @@ MMA845x_Status MMA845x_SetZOffset(MMA845x_Handle mma845x, int8_t offset) {
 /*============= Utility Functions ===================*/
 
 void *MMA845x_GetUserContext(MMA845x_Handle mma845x) {
+    if (!mma845x) {
+        return NULL;
+    }
     return mma845x->user_ctx;
 }
 
 void MMA845x_SetI2cAddress(MMA845x_Handle mma845x, MMA845x_I2cAddress addr) {
+    if (!mma845x) {
+        return;
+    }
     mma845x->address = addr;
 }
 

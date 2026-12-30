@@ -38,12 +38,6 @@ MMA845x_Handle MMA845x_Init(const MMA845x_Config *config);
 void MMA845x_Destroy(MMA845x_Handle mma845x);
 
 
-
-
-
-
-
-
 MMA845x_Status MMA845x_GetInterruptSource(MMA845x_Handle mma845x, uint8_t *source);
 
 bool MMA845x_IsAutoSleepWakeInterruptPending(MMA845x_Handle mma845x);
@@ -57,12 +51,6 @@ bool MMA845x_IsPulseInterruptPending(MMA845x_Handle mma845x);
 bool MMA845x_IsFreefallMotionInterruptPending(MMA845x_Handle mma845x);
 
 bool MMA845x_IsDataReadyInterruptPending(MMA845x_Handle mma845x);
-
-
-
-
-
-
 
 
 /**
@@ -267,11 +255,11 @@ MMA845x_Status MMA845x_SetInterruptPin(MMA845x_Handle mma845x, uint8_t sources, 
 
 /* ======OFF_X, OFF_Y, OFF_Z ===== */
 
-MMA845x_Status MMA845x_SetXOffsetOffset(MMA845x_Handle mma845x, int8_t offset);
+MMA845x_Status MMA845x_SetXOffset(MMA845x_Handle mma845x, int8_t offset);
 
-MMA845x_Status MMA845x_SetYOffsetOffset(MMA845x_Handle mma845x, int8_t offset);
+MMA845x_Status MMA845x_SetYOffset(MMA845x_Handle mma845x, int8_t offset);
 
-MMA845x_Status MMA845x_SetZOffsetOffset(MMA845x_Handle mma845x, int8_t offset);
+MMA845x_Status MMA845x_SetZOffset(MMA845x_Handle mma845x, int8_t offset);
 
 
 /*====== Utility APIs ========*/

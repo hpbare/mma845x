@@ -1,6 +1,8 @@
 #ifndef MMA845X_DEFS_H_
 #define MMA845X_DEFS_H_
 
+#define MMA845X_BOOT_TIME_MS 1 /* Datasheet max value is 0.5ms. */
+
 #define MMA845X_BIT_MASK(n)              (1u << (n))
 #define MMA845X_GET_BIT(regvalue, mask)  (((regvalue) & (uint8_t)(mask)) != 0)
 #define MMA845X_SET_BIT(regvalue, mask)  ((regvalue) |= (uint8_t)(mask))
@@ -23,7 +25,7 @@ typedef enum {
     MMA845X_REGADDR_HP_FILTER_CUTOFF = 0x0F, /**< Cutoff frequency is set to 16 Hz @ 800 Hz.      */    /*R/W*/
     MMA845X_REGADDR_PL_STATUS        = 0x10, /**< Landscape/portrait orientation status.          */    /*R  */
     MMA845X_REGADDR_PL_CFG           = 0x11, /**< Landscape/portrait c/onfiguration..             */    /*R/W*/
-    MMA845X_REGADDR_PL_COUNT         = 0x12, /**< Landscape/portrait debounce counter.            */    /*R  */
+    MMA845X_REGADDR_PL_COUNT         = 0x12, /**< Landscape/portrait debounce counter.            */    /*R/W*/
     MMA845X_REGADDR_PL_BF_ZCOMP      = 0x13, /**< Back/front, Z-lock trip threshold.              */    /*R  */
     MMA845X_REGADDR_P_L_THS_REG      = 0x14, /**< Portrait to landscape trip angle is 29°.        */    /*R  */
     MMA845X_REGADDR_FF_MT_CFG        = 0x15, /**< Freefall/motion functional block configuration. */    /*R/W*/
