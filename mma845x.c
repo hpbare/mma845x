@@ -14,36 +14,37 @@ static void mma845x_log_error(MMA845x_Handle mma845x, const char *message) {
 }
 #endif /* MMA845X_DEBUG */
 
-static int mma845x_write_reg(MMA845x_Handle mma845x, MMA845x_RegisterAddress reg, uint8_t val) {
+static MMA845x_Status mma845x_write_reg(MMA845x_Handle mma845x, MMA845x_RegisterAddress reg, uint8_t val) {
     uint8_t buffer[2] = {reg, val};
-    return mma845x->i2c_write(mma845x, buffer, sizeof(buffer));
+    return mma845x->i2c_write(mma845x, buffer, sizeof(buffer)) == 0 ? MMA845X_OK : MMA845X_ERROR_I2C;
 }
 
-static int mma845x_read_reg(MMA845x_Handle mma845x, MMA845x_RegisterAddress reg, uint8_t *val) {
+static MMA845x_Status mma845x_read_reg(MMA845x_Handle mma845x, MMA845x_RegisterAddress reg, uint8_t *val) {
     if (!val) {
-        return -1;
+        return MMA845X_ERROR_INVALID_ARG;
     }
     uint8_t reg_addr = (uint8_t)reg;
-    return mma845x->i2c_write_read(mma845x, &reg_addr, sizeof(reg_addr), val, 1);
+    return mma845x->i2c_write_read(mma845x, &reg_addr, sizeof(reg_addr), val, 1) == 0 ? MMA845X_OK : MMA845X_ERROR_I2C;
 }
 
 /** @brief Modify selected bits of a register (read-modify-write). */
-static int mma845x_update_reg_bits(MMA845x_Handle mma845x, MMA845x_RegisterAddress reg, uint8_t bit_mask, uint8_t val) {
+static MMA845x_Status mma845x_update_reg_bits(MMA845x_Handle mma845x, MMA845x_RegisterAddress reg, uint8_t bit_mask, uint8_t val) {
     uint8_t current = 0x00;
-    if (mma845x_read_reg(mma845x, reg, &current) != 0) {
-        return -1;
+    MMA845x_Status s = mma845x_read_reg(mma845x, reg, &current);
+    if (s != MMA845X_OK) {
+        return s;
     }
     current = (uint8_t)((current & ~bit_mask) | (val & bit_mask));
     return mma845x_write_reg(mma845x, reg, current);
 }
 
 /** @brief Set selected bits of a register to 1. */
-static int mma845x_set_reg_bits(MMA845x_Handle mma845x, MMA845x_RegisterAddress reg, uint8_t bit_mask) {
+static MMA845x_Status mma845x_set_reg_bits(MMA845x_Handle mma845x, MMA845x_RegisterAddress reg, uint8_t bit_mask) {
     return mma845x_update_reg_bits(mma845x, reg, bit_mask, bit_mask);
 }
 
 /** @brief Clear selected bits of a register to 0. */
-static int mma845x_clear_reg_bits(MMA845x_Handle mma845x, MMA845x_RegisterAddress reg, uint8_t bit_mask) {
+static MMA845x_Status mma845x_clear_reg_bits(MMA845x_Handle mma845x, MMA845x_RegisterAddress reg, uint8_t bit_mask) {
     return mma845x_update_reg_bits(mma845x, reg, bit_mask, 0);
 }
 
@@ -55,17 +56,17 @@ static MMA845x_Status mma845x_config_reg_bits(MMA845x_Handle mma845x, MMA845x_Re
     }
 
     const bool was_active = mode != MMA845X_SYSMODE_STANDBY;
-    if (was_active && mma845x_clear_reg_bits(mma845x, MMA845X_REGADDR_CTRL_REG1, MMA845X_BIT_MASK(0)) != 0) {
+    if (was_active && mma845x_clear_reg_bits(mma845x, MMA845X_REGADDR_CTRL_REG1, MMA845X_BIT_MASK(0)) != MMA845X_OK) {
         return MMA845X_ERROR_I2C;
     }
 
-    int ret = mma845x_update_reg_bits(mma845x, reg, bit_mask, val);
+    MMA845x_Status ret = mma845x_update_reg_bits(mma845x, reg, bit_mask, val);
 
     /* Attempt to restore ACTIVE even when the configuration write failed. */
-    if (was_active && mma845x_set_reg_bits(mma845x, MMA845X_REGADDR_CTRL_REG1, MMA845X_BIT_MASK(0)) != 0) {
+    if (was_active && mma845x_set_reg_bits(mma845x, MMA845X_REGADDR_CTRL_REG1, MMA845X_BIT_MASK(0)) != MMA845X_OK) {
         return MMA845X_ERROR_I2C;
     }
-    return ret == 0 ? MMA845X_OK : MMA845X_ERROR_I2C;
+    return ret;
 }
 
 MMA845x_Handle MMA845x_Init(const MMA845x_Config *config) {
@@ -93,12 +94,21 @@ MMA845x_Handle MMA845x_Init(const MMA845x_Config *config) {
 #ifdef MMA845X_DEBUG
         mma845x_log_error(mma845x, "i2c_write_read, i2c_write or delay_ms is NULL.");
 #endif /* MMA845X_DEBUG */
-        free(mma845x);
-        return NULL;
+        goto error;
     }
     mma845x->device_id = MMA845x_GetDeviceId(mma845x);
+    if ((mma845x->device_id != MMA845X_DEVICEID_MMA8451) || (mma845x->device_id != MMA845X_DEVICEID_MMA8452) || (mma845x->device_id != MMA845X_DEVICEID_MMA8453)) {
+#ifdef MMA845X_DEBUG
+        mma845x_log_error(mma845x, "Failed to get device ID.");
+#endif /* MMA845X_DEBUG */
+        goto error;
+    }
 
     return mma845x;
+
+error:
+    free(mma845x);
+    return NULL;
 }
 
 void MMA845x_Destroy(MMA845x_Handle mma845x) {
@@ -116,7 +126,7 @@ MMA845x_SystemMode MMA845x_GetSystemMode(MMA845x_Handle mma845x) {
     }
 
     uint8_t sysmod;
-    if (mma845x_read_reg(mma845x, MMA845X_REGADDR_SYSMOD, &sysmod) != 0) {
+    if (mma845x_read_reg(mma845x, MMA845X_REGADDR_SYSMOD, &sysmod) != MMA845X_OK) {
         return MMA845X_SYSMODE_INVALID;
     }
 
@@ -132,8 +142,9 @@ MMA845x_Status MMA845x_GetInterruptSource(MMA845x_Handle mma845x, uint8_t *sourc
     }
 
     uint8_t value = 0x00;
-    if (mma845x_read_reg(mma845x, MMA845X_REGADDR_INT_SOURCE, &value) != 0) {
-        return MMA845X_ERROR_I2C;
+    MMA845x_Status status = mma845x_read_reg(mma845x, MMA845X_REGADDR_INT_SOURCE, &value);
+    if (status != MMA845X_OK) {
+        return status;
     }
 
     *source = value;
@@ -224,7 +235,7 @@ MMA845x_DeviceId MMA845x_GetDeviceId(MMA845x_Handle mma845x) {
 
     uint8_t device_id = 0x00;
 
-    if (mma845x_read_reg(mma845x, MMA845X_REGADDR_WHO_AM_I, &device_id) != 0) {
+    if (mma845x_read_reg(mma845x, MMA845X_REGADDR_WHO_AM_I, &device_id) != MMA845X_OK) {
         return MMA845X_DEVICEID_NONE;
     }
 
@@ -295,8 +306,9 @@ MMA845x_Status MMA845x_GetOrientationStatus(MMA845x_Handle mma845x, MMA845x_Orie
     }
 
     uint8_t value = 0x00;
-    if (mma845x_read_reg(mma845x, MMA845X_REGADDR_PL_STATUS, &value) != 0) {
-        return MMA845X_ERROR_I2C;
+    MMA845x_Status ret = mma845x_read_reg(mma845x, MMA845X_REGADDR_PL_STATUS, &value);
+    if (ret != MMA845X_OK) {
+        return ret;
     }
 
     status->NEWLP = MMA845X_GET_BIT(value, MMA845X_REGBITMASK_PL_STATUS_NEWLP);
@@ -343,16 +355,15 @@ MMA845x_Status MMA845x_SetOrientationDebounceCount(MMA845x_Handle mma845x, uint8
 
 /*================== MMA845X_REGADDR_CTRL_REG1 =c===============*/
 
-void MMA845x_SetActive(MMA845x_Handle mma845x, bool active) {
+MMA845x_Status MMA845x_SetActive(MMA845x_Handle mma845x, bool active) {
     if (!mma845x) {
-        return ;
+        return MMA845X_ERROR_INVALID_ARG;
     }
 
     if (active) {
-        mma845x_set_reg_bits(mma845x, MMA845X_REGADDR_CTRL_REG1, MMA845X_BIT_MASK(0));
-    } else {
-        mma845x_clear_reg_bits(mma845x, MMA845X_REGADDR_CTRL_REG1, MMA845X_BIT_MASK(0));
+        return mma845x_set_reg_bits(mma845x, MMA845X_REGADDR_CTRL_REG1, MMA845X_BIT_MASK(0));
     }
+    return mma845x_clear_reg_bits(mma845x, MMA845X_REGADDR_CTRL_REG1, MMA845X_BIT_MASK(0));
 }
 
 
@@ -424,11 +435,7 @@ MMA845x_Status MMA845x_SoftwareReset(MMA845x_Handle mma845x) {
         return MMA845X_ERROR_INVALID_ARG;
     }
 
-    if (mma845x_set_reg_bits(mma845x, MMA845X_REGADDR_CTRL_REG2, MMA845X_BIT_MASK(6)) != 0) {
-        return MMA845X_FAIL;
-    }
-
-    return MMA845X_OK;
+    return mma845x_set_reg_bits(mma845x, MMA845X_REGADDR_CTRL_REG2, MMA845X_BIT_MASK(6));
 }
 
 MMA845x_Status MMA845x_EnableSelfTest(MMA845x_Handle mma845x, bool enable) {
@@ -522,7 +529,7 @@ bool MMA845x_IsOverwritten(MMA845x_Handle mma845x) {
         return false;
     }
     uint8_t status_reg = 0x00;
-    if (mma845x_read_reg(mma845x, MMA845X_REGADDR_STATUS, &status_reg) != 0) {
+    if (mma845x_read_reg(mma845x, MMA845X_REGADDR_STATUS, &status_reg) != MMA845X_OK) {
 #ifdef MMA845X_DEBUG
         mma845x_log_error(mma845x, "mma845x_read_reg failed.");
 #endif /* MMA845X_DEBUG */
@@ -539,7 +546,7 @@ bool MMA845x_IsXOverwritten(MMA845x_Handle mma845x) {
         return false;
     }
     uint8_t status_reg = 0x00;
-    if (mma845x_read_reg(mma845x, MMA845X_REGADDR_STATUS, &status_reg) != 0) {
+    if (mma845x_read_reg(mma845x, MMA845X_REGADDR_STATUS, &status_reg) != MMA845X_OK) {
 #ifdef MMA845X_DEBUG
         mma845x_log_error(mma845x, "mma845x_read_reg failed.");
 #endif /* MMA845X_DEBUG */
@@ -556,7 +563,7 @@ bool MMA845x_IsYOverwritten(MMA845x_Handle mma845x) {
         return false;
     }
     uint8_t status_reg = 0x00;
-    if (mma845x_read_reg(mma845x, MMA845X_REGADDR_STATUS, &status_reg) != 0) {
+    if (mma845x_read_reg(mma845x, MMA845X_REGADDR_STATUS, &status_reg) != MMA845X_OK) {
 #ifdef MMA845X_DEBUG
         mma845x_log_error(mma845x, "mma845x_read_reg failed.");
 #endif /* MMA845X_DEBUG */
@@ -573,7 +580,7 @@ bool MMA845x_IsZOverwritten(MMA845x_Handle mma845x) {
         return false;
     }
     uint8_t status_reg = 0x00;
-    if (mma845x_read_reg(mma845x, MMA845X_REGADDR_STATUS, &status_reg) != 0) {
+    if (mma845x_read_reg(mma845x, MMA845X_REGADDR_STATUS, &status_reg) != MMA845X_OK) {
 #ifdef MMA845X_DEBUG
         mma845x_log_error(mma845x, "mma845x_read_reg failed.");
 #endif /* MMA845X_DEBUG */
@@ -590,7 +597,7 @@ bool MMA845x_IsNewDataReady(MMA845x_Handle mma845x) {
         return false;
     }
     uint8_t status_reg = 0x00;
-    if (mma845x_read_reg(mma845x, MMA845X_REGADDR_STATUS, &status_reg) != 0) {
+    if (mma845x_read_reg(mma845x, MMA845X_REGADDR_STATUS, &status_reg) != MMA845X_OK) {
 #ifdef MMA845X_DEBUG
         mma845x_log_error(mma845x, "mma845x_read_reg failed.");
 #endif /* MMA845X_DEBUG */
@@ -607,7 +614,7 @@ bool MMA845x_IsNewXDataReady(MMA845x_Handle mma845x) {
         return false;
     }
     uint8_t status_reg = 0x00;
-    if (mma845x_read_reg(mma845x, MMA845X_REGADDR_STATUS, &status_reg) != 0) {
+    if (mma845x_read_reg(mma845x, MMA845X_REGADDR_STATUS, &status_reg) != MMA845X_OK) {
 #ifdef MMA845X_DEBUG
         mma845x_log_error(mma845x, "mma845x_read_reg failed.");
 #endif /* MMA845X_DEBUG */
@@ -624,7 +631,7 @@ bool MMA845x_IsNewYDataReady(MMA845x_Handle mma845x) {
         return false;
     }
     uint8_t status_reg = 0x00;
-    if (mma845x_read_reg(mma845x, MMA845X_REGADDR_STATUS, &status_reg) != 0) {
+    if (mma845x_read_reg(mma845x, MMA845X_REGADDR_STATUS, &status_reg) != MMA845X_OK) {
 #ifdef MMA845X_DEBUG
         mma845x_log_error(mma845x, "mma845x_read_reg failed.");
 #endif /* MMA845X_DEBUG */
@@ -641,7 +648,7 @@ bool MMA845x_IsNewZDataReady(MMA845x_Handle mma845x) {
         return false;
     }
     uint8_t status_reg = 0x00;
-    if (mma845x_read_reg(mma845x, MMA845X_REGADDR_STATUS, &status_reg) != 0) {
+    if (mma845x_read_reg(mma845x, MMA845X_REGADDR_STATUS, &status_reg) != MMA845X_OK) {
 #ifdef MMA845X_DEBUG
         mma845x_log_error(mma845x, "mma845x_read_reg failed.");
 #endif /* MMA845X_DEBUG */
@@ -657,8 +664,16 @@ MMA845x_Status MMA845x_ReadMeasurement(MMA845x_Handle mma845x, MMA845x_Measureme
 
     uint8_t xyz_data_cfg = 0;
     uint8_t ctrl_reg1    = 0;
-    if (mma845x_read_reg(mma845x, MMA845X_REGADDR_XYZ_DATA_CFG, &xyz_data_cfg) != 0 || mma845x_read_reg(mma845x, MMA845X_REGADDR_CTRL_REG1, &ctrl_reg1) != 0) {
-        return MMA845X_ERROR_I2C;
+    MMA845x_Status s = MMA845X_OK;
+
+    s = mma845x_read_reg(mma845x, MMA845X_REGADDR_XYZ_DATA_CFG, &xyz_data_cfg);
+    if (s != MMA845X_OK) {
+        return s;
+    }
+
+    s = mma845x_read_reg(mma845x, MMA845X_REGADDR_CTRL_REG1, &ctrl_reg1);
+    if (s != MMA845X_OK) {
+        return s;
     }
 
     const uint8_t fsrange = xyz_data_cfg & MMA845X_REGBITMASK_XYZ_CFG_FS;
@@ -691,7 +706,7 @@ MMA845x_Status MMA845x_ReadMeasurement(MMA845x_Handle mma845x, MMA845x_Measureme
     d->x_g = xyz[0];
     d->y_g = xyz[1];
     d->z_g = xyz[2];
-    return MMA845X_OK;
+    return s;
 }
 
 

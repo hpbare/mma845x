@@ -134,7 +134,7 @@ bool MMA845x_IsNewYDataReady(MMA845x_Handle mma845x);
 bool MMA845x_IsNewZDataReady(MMA845x_Handle mma845x);
 
 /** @brief Enable or disable Active Mode. */
-void MMA845x_SetActive(MMA845x_Handle mma845x, bool active);
+MMA845x_Status MMA845x_SetActive(MMA845x_Handle mma845x, bool active);
 /** @brief Enable or disable Fast-read Mode. Fast-read mode: Data format limited to single byte, disable by default.*/
 MMA845x_Status MMA845x_EnableFastRead(MMA845x_Handle mma845x, bool enable);
 /** @brief Reduced noise reduced maximum range mode. */
