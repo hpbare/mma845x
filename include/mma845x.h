@@ -90,13 +90,13 @@ MMA845x_Status MMA845x_SetFullScaleRange(MMA845x_Handle mma845x, MMA845x_FullSca
 MMA845x_Status MMA845x_EnableHighPassFilter(MMA845x_Handle mma845x, bool enable);
 
 /** @brief Bypass high-pass filter for pulse processing function. */
-MMA845x_Status MMA845x_BypassHighPassFilter(MMA845x_Handle mma845x, bool bypass);
+MMA845x_Status MMA845x_BypassPulseHighPassFilter(MMA845x_Handle mma845x, bool bypass);
 
 /** @brief Enable low-pass filter for pulse processing function. */
 MMA845x_Status MMA845x_EnableLowPassFilter(MMA845x_Handle mma845x, bool enable);
 
 /** @brief Set High Pass Filter. */
-MMA845x_Status MMA845x_SetHighPassFilter(MMA845x_Handle mma845x, MMA845x_HpfCutoff cutoff);
+MMA845x_Status MMA845x_SetHighPassFilterCutoff(MMA845x_Handle mma845x, MMA845x_HpfCutoff cutoff);
 
 MMA845x_Status MMA845x_ReadMeasurement(MMA845x_Handle mma845x, MMA845x_MeasurementData *d);
 
@@ -106,7 +106,7 @@ MMA845x_Status MMA845x_GetOrientationStatus(MMA845x_Handle mma845x, MMA845x_Orie
 
 /*================== MMA845X_REGADDR_PL_CFG =c===============*/
 
-MMA845x_Status MMA845x_SetOrientationDebounceMode(MMA845x_Handle mma845x, MMA845x_DebounceCounterMode mode);
+MMA845x_Status MMA845x_SetOrientationDebounceCounterMode(MMA845x_Handle mma845x, MMA845x_DebounceCounterMode mode);
 
 MMA845x_Status MMA845x_EnableOrientationDetection(MMA845x_Handle mma845x, bool enable);
 
@@ -117,7 +117,7 @@ MMA845x_Status MMA845x_SetOrientationDebounceCount(MMA845x_Handle mma845x, uint8
 
 /*================== MMA845X_REGADDR_FF_MT_CFG ================*/
 
-MMA845x_Status MMA845x_EnableFreefallMotionLatch(MMA845x_Handle mma845x, bool enable);
+MMA845x_Status MMA845x_EnableFreefallMotionEventLatch(MMA845x_Handle mma845x, bool enable);
 
 MMA845x_Status MMA845x_SetFreefallMotionMode(MMA845x_Handle mma845x, MMA845x_FreefallMotionMode fmmode);
 
@@ -129,7 +129,7 @@ MMA845x_Status MMA845x_GetFreefallMotionStatus(MMA845x_Handle mma845x, MMA845x_F
 
 /*================== MMA845X_REGADDR_FF_MT_THS ================*/
 
-MMA845x_Status MMA845x_SelectFreefallDebounceCounterMode(MMA845x_Handle mma845x, MMA845x_DebounceCounterMode dcmode);
+MMA845x_Status MMA845x_SetFreefallMotionDebounceCounterMode(MMA845x_Handle mma845x, MMA845x_DebounceCounterMode dcmode);
 
 MMA845x_Status MMA845x_SetFreefallMotionThreshold(MMA845x_Handle mma845x, uint8_t threshold);
 
@@ -152,13 +152,49 @@ MMA845x_Status MMA845x_GetTransientStatus(MMA845x_Handle mma845x, MMA845x_Transi
 
 /*================== MMA845X_REGADDR_TRANSIENT_THS ================*/
 
-MMA845x_Status MMA845x_SelectTransientDebounceCounterMode(MMA845x_Handle mma845x, MMA845x_DebounceCounterMode dcmode);
+MMA845x_Status MMA845x_SetTransientDebounceCounterMode(MMA845x_Handle mma845x, MMA845x_DebounceCounterMode dcmode);
 
 MMA845x_Status MMA845x_SetTransientThreshold(MMA845x_Handle mma845x, uint8_t threshold);
 
 /*================== MMA845X_REGADDR_TRANSIENT_COUNT ================*/
 
 MMA845x_Status MMA845x_SetTransientDebounceSampleCount(MMA845x_Handle mma845x, uint8_t dscount);
+
+/*================== MMA845X_REGADDR_PULSE_CFG ================*/
+
+MMA845x_Status MMA845x_EnableDoublePulseAbort(MMA845x_Handle mma845x, bool enable);
+
+MMA845x_Status MMA845x_EnablePulseEventLatch(MMA845x_Handle mma845x, bool enable);
+
+MMA845x_Status MMA845x_SetSinglePulseAxes(MMA845x_Handle mma845x, uint8_t axes);
+
+MMA845x_Status MMA845x_SetDoublePulseAxes(MMA845x_Handle mma845x, uint8_t axes);
+
+/*================== MMA845X_REGADDR_PULSE_SRC ================*/
+
+MMA845x_Status MMA845x_GetPulseStatus(MMA845x_Handle mma845x, MMA845x_PulseStatus *pstatus);
+
+/*================== MMA845X_REGADDR_PULSE_THSX/Y/Z ================*/
+
+MMA845x_Status MMA845x_SetPulseXThreshold(MMA845x_Handle mma845x, uint8_t xthreshold);
+
+MMA845x_Status MMA845x_SetPulseYThreshold(MMA845x_Handle mma845x, uint8_t ythreshold);
+
+MMA845x_Status MMA845x_SetPulseZThreshold(MMA845x_Handle mma845x, uint8_t zthreshold);
+
+/*================== MMA845X_REGADDR_PULSE_TMLT / LTCY / WIND ================*/
+
+MMA845x_Status MMA845x_SetPulseTimeLimit(MMA845x_Handle mma845x, uint8_t ltime);
+
+MMA845x_Status MMA845x_SetPulseLatencyLimit(MMA845x_Handle mma845x, uint8_t latency);
+
+MMA845x_Status MMA845x_SetSecondPulseTimeWindow(MMA845x_Handle mma845x, uint8_t sptime);
+
+/*================== MMA845X_REGADDR_ASLP_COUNT ================*/
+
+MMA845x_Status MMA845x_SetAutoSleepCount(MMA845x_Handle mma845x, uint8_t count);
+
+
 
 /*================== MMA845X_REGADDR_STATUS ================*/
 
@@ -228,6 +264,15 @@ MMA845x_Status MMA845x_EnableInterrupt(MMA845x_Handle mma845x, uint8_t sources, 
 
 /** @brief Route one or more interrupt sources to INT1 or INT2 pin. */
 MMA845x_Status MMA845x_SetInterruptPin(MMA845x_Handle mma845x, uint8_t sources, MMA845x_InterruptPin pin);
+
+/* ======OFF_X, OFF_Y, OFF_Z ===== */
+
+MMA845x_Status MMA845x_SetXOffsetOffset(MMA845x_Handle mma845x, int8_t offset);
+
+MMA845x_Status MMA845x_SetYOffsetOffset(MMA845x_Handle mma845x, int8_t offset);
+
+MMA845x_Status MMA845x_SetZOffsetOffset(MMA845x_Handle mma845x, int8_t offset);
+
 
 /*====== Utility APIs ========*/
 

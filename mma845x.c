@@ -29,6 +29,10 @@ static MMA845x_Status mma845x_read_reg(MMA845x_Handle mma845x, MMA845x_RegisterA
 
 /** @brief Modify selected bits of a register (read-modify-write). */
 static MMA845x_Status mma845x_update_reg_bits(MMA845x_Handle mma845x, MMA845x_RegisterAddress reg, uint8_t bit_mask, uint8_t val) {
+    if (bit_mask == UINT8_MAX) {
+        return mma845x_write_reg(mma845x, reg, val);
+    }
+
     uint8_t current = 0x00;
     MMA845x_Status s = mma845x_read_reg(mma845x, reg, &current);
     if (s != MMA845X_OK) {
@@ -266,7 +270,7 @@ MMA845x_Status MMA845x_EnableHighPassFilter(MMA845x_Handle mma845x, bool enable)
 /**
  * @brief Bypass high-pass filter for pulse processing function.
  */
-MMA845x_Status MMA845x_BypassHighPassFilter(MMA845x_Handle mma845x, bool bypass) {
+MMA845x_Status MMA845x_BypassPulseHighPassFilter(MMA845x_Handle mma845x, bool bypass) {
     if (!mma845x) {
         return MMA845X_ERROR_INVALID_ARG;
     }
@@ -289,7 +293,7 @@ MMA845x_Status MMA845x_EnableLowPassFilter(MMA845x_Handle mma845x, bool enable) 
 
 
 /** @brief Set High Pass Filter. */
-MMA845x_Status MMA845x_SetHighPassFilter(MMA845x_Handle mma845x, MMA845x_HpfCutoff cutoff) {
+MMA845x_Status MMA845x_SetHighPassFilterCutoff(MMA845x_Handle mma845x, MMA845x_HpfCutoff cutoff) {
     if (!mma845x) {
         return MMA845X_ERROR_INVALID_ARG;
     }
@@ -321,7 +325,7 @@ MMA845x_Status MMA845x_GetOrientationStatus(MMA845x_Handle mma845x, MMA845x_Orie
 
 /*================== MMA845X_REGADDR_PL_CFG =c===============*/
 
-MMA845x_Status MMA845x_SetOrientationDebounceMode(MMA845x_Handle mma845x, MMA845x_DebounceCounterMode dcmode) {
+MMA845x_Status MMA845x_SetOrientationDebounceCounterMode(MMA845x_Handle mma845x, MMA845x_DebounceCounterMode dcmode) {
     if (!mma845x) {
         return MMA845X_ERROR_INVALID_ARG;
     }
@@ -355,7 +359,7 @@ MMA845x_Status MMA845x_SetOrientationDebounceCount(MMA845x_Handle mma845x, uint8
 
 /*================== MMA845X_REGADDR_FF_MT_CFG ===================*/
 
-MMA845x_Status MMA845x_EnableFreefallMotionLatch(MMA845x_Handle mma845x, bool enable) {
+MMA845x_Status MMA845x_EnableFreefallMotionEventLatch(MMA845x_Handle mma845x, bool enable) {
     if (!mma845x) {
         return MMA845X_ERROR_INVALID_ARG;
     }
@@ -370,7 +374,7 @@ MMA845x_Status MMA845x_SetFreefallMotionMode(MMA845x_Handle mma845x, MMA845x_Fre
     }
 
     const uint8_t mask = MMA845X_REGBMASK_FF_MT_CFG_OAE;
-    return mma845x_config_reg_bits(mma845x, MMA845X_REGADDR_FF_MT_CFG, mask, (fmmode == 1) ? mask : 0);
+    return mma845x_config_reg_bits(mma845x, MMA845X_REGADDR_FF_MT_CFG, mask, (fmmode == MMA845X_FMMODE_MOTION) ? mask : 0);
 }
 
 MMA845x_Status MMA845x_SetFreefallMotionAxes(MMA845x_Handle mma845x, uint8_t axes) {
@@ -418,7 +422,7 @@ MMA845x_Status MMA845x_GetFreefallMotionStatus(MMA845x_Handle mma845x, MMA845x_F
 
 /*================== MMA845X_REGADDR_FF_MT_THS ================*/
 
-MMA845x_Status MMA845x_SelectFreefallDebounceCounterMode(MMA845x_Handle mma845x, MMA845x_DebounceCounterMode dcmode) {
+MMA845x_Status MMA845x_SetFreefallMotionDebounceCounterMode(MMA845x_Handle mma845x, MMA845x_DebounceCounterMode dcmode) {
     if (!mma845x) {
         return MMA845X_ERROR_INVALID_ARG;
     }
@@ -511,7 +515,7 @@ MMA845x_Status MMA845x_GetTransientStatus(MMA845x_Handle mma845x, MMA845x_Transi
 
 /*================== MMA845X_REGADDR_TRANSIENT_THS ================*/
 
-MMA845x_Status MMA845x_SelectTransientDebounceCounterMode(MMA845x_Handle mma845x, MMA845x_DebounceCounterMode dcmode) {
+MMA845x_Status MMA845x_SetTransientDebounceCounterMode(MMA845x_Handle mma845x, MMA845x_DebounceCounterMode dcmode) {
     if (!mma845x) {
         return MMA845X_ERROR_INVALID_ARG;
     }
@@ -521,7 +525,7 @@ MMA845x_Status MMA845x_SelectTransientDebounceCounterMode(MMA845x_Handle mma845x
 }
 
 MMA845x_Status MMA845x_SetTransientThreshold(MMA845x_Handle mma845x, uint8_t threshold) {
-    if (!mma845x || threshold > MMA845X_FFMT_THRESHOLD_MAX) {
+    if (!mma845x || threshold > MMA845X_TRANSIENT_THRESHOLD_MAX) {
         return MMA845X_ERROR_INVALID_ARG;
     }
 
@@ -658,6 +662,45 @@ MMA845x_Status MMA845x_SetPulseZThreshold(MMA845x_Handle mma845x, uint8_t zthres
     return mma845x_config_reg_bits(mma845x, MMA845X_REGADDR_PULSE_THSZ, MMA845X_REGBMASK_PULSE_THS, zthreshold);
 }
 
+/*================== MMA845X_REGADDR_PULSE_TMLT ================*/
+
+MMA845x_Status MMA845x_SetPulseTimeLimit(MMA845x_Handle mma845x, uint8_t ltime) {
+    if (!mma845x) {
+        return MMA845X_ERROR_INVALID_ARG;
+    }
+
+    return mma845x_config_reg_bits(mma845x, MMA845X_REGADDR_PULSE_TMLT, MMA845X_REGBMASK_PULSE_TMLT, ltime);
+}
+
+/*================== MMA845X_REGADDR_PULSE_LTCY ================*/
+
+MMA845x_Status MMA845x_SetPulseLatencyLimit(MMA845x_Handle mma845x, uint8_t latency) {
+    if (!mma845x) {
+        return MMA845X_ERROR_INVALID_ARG;
+    }
+
+    return mma845x_config_reg_bits(mma845x, MMA845X_REGADDR_PULSE_LTCY, MMA845X_REGBMASK_PULSE_LTCY, latency);
+}
+
+/*================== MMA845X_REGADDR_PULSE_WIND ================*/
+
+MMA845x_Status MMA845x_SetSecondPulseTimeWindow(MMA845x_Handle mma845x, uint8_t sptime) {
+    if (!mma845x) {
+        return MMA845X_ERROR_INVALID_ARG;
+    }
+
+    return mma845x_config_reg_bits(mma845x, MMA845X_REGADDR_PULSE_WIND, MMA845X_REGBMASK_PULSE_WIND, sptime);
+}
+
+/*================== MMA845X_REGADDR_ASLP_COUNT ================*/
+
+MMA845x_Status MMA845x_SetAutoSleepCount(MMA845x_Handle mma845x, uint8_t count) {
+    if (!mma845x) {
+        return MMA845X_ERROR_INVALID_ARG;
+    }
+
+    return mma845x_config_reg_bits(mma845x, MMA845X_REGADDR_ASLP_COUNT, MMA845X_REGBMASK_ASLP_COUNT, count);
+}
 
 /*================== MMA845X_REGADDR_CTRL_REG1 =c===============*/
 
@@ -1013,6 +1056,32 @@ MMA845x_Status MMA845x_ReadMeasurement(MMA845x_Handle mma845x, MMA845x_Measureme
     d->y_g = xyz[1];
     d->z_g = xyz[2];
     return s;
+}
+
+/** USER OFFSET CORRECTION REGISTER. */
+
+MMA845x_Status MMA845x_SetXOffset(MMA845x_Handle mma845x, int8_t offset) {
+    if (!mma845x) {
+        return MMA845X_ERROR_INVALID_ARG;
+    }
+
+    return mma845x_config_reg_bits(mma845x, MMA845X_REGADDR_OFF_X, MMA845X_REGBMASK_OFF_X, offset);
+}
+
+MMA845x_Status MMA845x_SetYOffset(MMA845x_Handle mma845x, int8_t offset) {
+    if (!mma845x) {
+        return MMA845X_ERROR_INVALID_ARG;
+    }
+
+    return mma845x_config_reg_bits(mma845x, MMA845X_REGADDR_OFF_Y, MMA845X_REGBMASK_OFF_Y, offset);
+}
+
+MMA845x_Status MMA845x_SetZOffset(MMA845x_Handle mma845x, int8_t offset) {
+    if (!mma845x) {
+        return MMA845X_ERROR_INVALID_ARG;
+    }
+
+    return mma845x_config_reg_bits(mma845x, MMA845X_REGADDR_OFF_Z, MMA845X_REGBMASK_OFF_Z, offset);
 }
 
 
