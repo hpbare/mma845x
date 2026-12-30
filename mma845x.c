@@ -353,6 +353,46 @@ MMA845x_Status MMA845x_SetOrientationDebounceCount(MMA845x_Handle mma845x, uint8
 
 /*================== MMA845X_REGADDR_PL_THS_REG =c===============*/
 
+/*================== MMA845X_REGADDR_FF_MT_CFG ===================*/
+
+MMA845x_Status MMA845x_EnableFreefallMotionLatch(MMA845x_Handle mma845x, bool enable) {
+    if (!mma845x) {
+        return MMA845X_ERROR_INVALID_ARG;
+    }
+
+    const uint8_t mask = MMA845X_REGBITMASK_FF_MT_CFG_ELE;
+    return mma845x_config_reg_bits(mma845x, MMA845X_REGADDR_FF_MT_CFG, mask, enable ? mask : 0);
+}
+
+MMA845x_Status MMA845x_SetFreefallMotionMode(MMA845x_Handle mma845x, MMA845x_FreefallMotionMode fmmode) {
+    if (!mma845x) {
+        return MMA845X_ERROR_INVALID_ARG;
+    }
+
+    const uint8_t mask = MMA845X_REGBITMASK_FF_MT_CFG_OAE;
+    return mma845x_config_reg_bits(mma845x, MMA845X_REGADDR_FF_MT_CFG, mask, (fmmode == 1) ? mask : 0);
+}
+
+MMA845x_Status MMA845x_SetFreefallMotionAxes(MMA845x_Handle mma845x, uint8_t axes) {
+    if (!mma845x || (axes & ~MMA845X_AXIS_ALL) != 0) {
+        return MMA845X_ERROR_INVALID_ARG;
+    }
+
+    const uint8_t mask = (uint8_t)(MMA845X_REGBITMASK_FF_MT_CFG_XEFE | MMA845X_REGBITMASK_FF_MT_CFG_YEFE | MMA845X_REGBITMASK_FF_MT_CFG_ZEFE);
+    uint8_t val = 0x00;
+    if (axes & MMA845X_AXIS_X) {
+        val |= MMA845X_REGBITMASK_FF_MT_CFG_XEFE;
+    }
+    if (axes & MMA845X_AXIS_Y) {
+        val |= MMA845X_REGBITMASK_FF_MT_CFG_YEFE;
+    }
+    if (axes & MMA845X_AXIS_Z) {
+        val |= MMA845X_REGBITMASK_FF_MT_CFG_ZEFE;
+    }
+    return mma845x_config_reg_bits(mma845x, MMA845X_REGADDR_FF_MT_CFG, mask, val);
+}
+
+
 /*================== MMA845X_REGADDR_CTRL_REG1 =c===============*/
 
 MMA845x_Status MMA845x_SetActive(MMA845x_Handle mma845x, bool active) {

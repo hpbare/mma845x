@@ -115,6 +115,14 @@ MMA845x_Status MMA845x_EnableOrientationDetection(MMA845x_Handle mma845x, bool e
 
 MMA845x_Status MMA845x_SetOrientationDebounceCount(MMA845x_Handle mma845x, uint8_t count);
 
+/*================== MMA845X_REGADDR_FF_MT_CFG ================*/
+
+MMA845x_Status MMA845x_EnableFreefallMotionLatch(MMA845x_Handle mma845x, bool enable);
+
+MMA845x_Status MMA845x_SetFreefallMotionMode(MMA845x_Handle mma845x, MMA845x_FreefallMotionMode fmmode);
+
+MMA845x_Status MMA845x_SetFreefallMotionAxes(MMA845x_Handle mma845x, uint8_t axes);
+
 /*================== MMA845X_REGADDR_STATUS ================*/
 
 bool MMA845x_IsOverwritten(MMA845x_Handle mma845x);
