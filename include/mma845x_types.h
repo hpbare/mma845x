@@ -3,6 +3,7 @@
 
 #include <stdint.h>
 #include <stddef.h>
+#include <stdbool.h>
 #include "mma845x_defs.h"
 
 /** @brief 7-bit I2C device addresses. */
@@ -92,7 +93,7 @@ typedef enum {
     MMA845X_DR_6 = 0x06,    /**< ODR: 6.25 Hz, Period: 160  ms. */
     MMA845X_DR_7 = 0x07     /**< ODR: 1.56 Hz, Period: 640  ms. */
 } MMA845x_DataRateSelection;
-#define MMA845X_DR_MASK MMA845X_REGBITMASK_CTRL1_DR
+#define MMA845X_DR_MASK MMA845X_REGBMASK_CTRL1_DR
 
 /** @brief Auto-wake sample frequency when the device is in sleep mode. */
 typedef enum {
@@ -101,17 +102,31 @@ typedef enum {
     MMA845X_ASLPRATE_2 = 0x02,  /**< Freq: 6.25Hz. */
     MMA845X_ASLPRATE_3 = 0x03   /**< Freq: 1.56Hz. */
 } MMA845x_SleepModeRate;
-#define MMA845X_ASLPRATE_MASK MMA845X_REGBITMASK_CTRL1_ASLP_RATE
+#define MMA845X_ASLPRATE_MASK MMA845X_REGBMASK_CTRL1_ASLP_RATE
 
 typedef enum {
-    MMA845X_DEBOUNCE_DECREMENT = 0x00,
-    MMA845X_DEBOUNCE_CLEAR = 0x01
-} MMA845x_DebounceMode;
+    MMA845X_DCMODE_DECREMENT = 0x00,
+    MMA845X_DCMODE_CLEAR     = 0x01
+} MMA845x_DebounceCounterMode;
+
+#define MMA845X_FFMT_THRESHOLD_MIN 0x00
+#define MMA845X_FFMT_THRESHOLD_MAX 0x7F
 
 typedef enum {
     MMA845X_FMMODE_FREEFALL = 0,
     MMA845X_FMMODE_MOTION   = 1
 } MMA845x_FreefallMotionMode;
+
+typedef struct {
+    bool EA:    1;
+    bool _res6: 1;
+    bool ZHE:   1;
+    bool ZHP:   1;
+    bool YHE:   1;
+    bool YHP:   1;
+    bool XHE:   1;
+    bool XHP:   1;
+} MMA845x_FreefallMotionStatus;
 
 /** @brief Axis selection bitmask. */
 typedef enum {
