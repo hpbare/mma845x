@@ -27,8 +27,6 @@ typedef enum {
     MMA845X_PMODE_HIGHRES       = 0x02,
     MMA845X_PMODE_LOWPOWER      = 0x03,
 } MMA845x_PowerMode;
-#define MMA845X_PMODE_MASK      0x03
-#define MMA845X_PMODESLEEP_MASK 0x18
 
 typedef enum {
     MMA845X_DS_PUSHPULL  = 0x00,
@@ -45,7 +43,7 @@ typedef enum {
     MMA845X_INTSOURCE_DRDY   = MMA845X_BIT_MASK(0), /**< Data-ready interrupt. */
     MMA845X_INTSOURCE_FF_MT  = MMA845X_BIT_MASK(2), /**< Freefall/motion interrupt. */
     MMA845X_INTSOURCE_PULSE  = MMA845X_BIT_MASK(3), /**< Pulse detection interrupt. */
-    MMA845X_INTSOURCE_LNDPRT = MMA845X_BIT_MASK(4), /**< Orientation (portrait/landscape) interrupt. */
+    MMA845X_INTSOURCE_LNDPRT = MMA845X_BIT_MASK(4), /**< Portrait/landscape interrupt. */
     MMA845X_INTSOURCE_TRANS  = MMA845X_BIT_MASK(5), /**< Transient interrupt. */
     MMA845X_INTSOURCE_ASLP   = MMA845X_BIT_MASK(7)  /**< Auto-sleep/wake interrupt. */
 } MMA845x_InterruptSource;
@@ -71,7 +69,7 @@ typedef enum {
     MMA845X_FSRANGE_2G = 0x00,
     MMA845X_FSRANGE_4G = 0x01,
     MMA845X_FSRANGE_8G = 0x02,
-    MMA845X_FSRANGE_RESERVED = 0x03
+    MMA845X_FSRANGE_RESERVED
 } MMA845x_FullScaleRange;
 
 /** @brief Sensor High-pass Filter Cutoff. */
@@ -80,7 +78,6 @@ typedef enum {
     MMA845X_HPFCUTOFF_1    = 0x01,
     MMA845X_HPFCUTOFF_2    = 0x02,
     MMA845X_HPFCUTOFF_3    = 0x03,
-    // MMA845X_HPFCUTOFF_NONE = 0xFF,
 } MMA845x_HpfCutoff;
 
 typedef enum {
@@ -93,7 +90,6 @@ typedef enum {
     MMA845X_DR_6 = 0x06,    /**< ODR: 6.25 Hz, Period: 160  ms. */
     MMA845X_DR_7 = 0x07     /**< ODR: 1.56 Hz, Period: 640  ms. */
 } MMA845x_DataRateSelection;
-#define MMA845X_DR_MASK MMA845X_REGBMASK_CTRL1_DR
 
 /** @brief Auto-wake sample frequency when the device is in sleep mode. */
 typedef enum {
@@ -102,7 +98,6 @@ typedef enum {
     MMA845X_ASLPRATE_2 = 0x02,  /**< Freq: 6.25Hz. */
     MMA845X_ASLPRATE_3 = 0x03   /**< Freq: 1.56Hz. */
 } MMA845x_SleepModeRate;
-#define MMA845X_ASLPRATE_MASK MMA845X_REGBMASK_CTRL1_ASLP_RATE
 
 typedef enum {
     MMA845X_DCMODE_DECREMENT = 0x00,
@@ -117,50 +112,53 @@ typedef enum {
 #define MMA845X_PULSE_THRESHOLD_MAX 0x7F
 
 typedef enum {
-    MMA845X_FMMODE_FREEFALL = 0,
-    MMA845X_FMMODE_MOTION   = 1
-} MMA845x_FreefallMotionMode;
+    MMA845X_FFMT_DLOGIC_FREEFALL = 0,
+    MMA845X_FFMT_DLOGIC_MOTION   = 1
+} MMA845x_FreefallMotionDetectionLogic;
 
 
+/** @brief Portrait/Landscape status flags (PL_STATUS). */
 typedef struct {
-    uint8_t NEWLP: 1;
-    uint8_t LO:    1;
-    uint8_t LAPO:  2;
-    uint8_t BAFRO: 1;
-} MMA845x_Orientation;
+    uint8_t NEWLP: 1; /**< Landscape/portrait status change flag.                                                         0: No change, 1: BAFRO and/or LAPO and/or Z-tilt lockout value has changed. Default value: 0. */
+    uint8_t LO:    1; /**< Z-tilt angle lockout.                                                                          0: Lockout condition has not been detected. 1: Z-tilt lockout trip angle has been exceeded. Lockout has been detected. Default value: 0. */
+    uint8_t LAPO:  2; /**< The default power up state is BAFRO = 0, LAPO = 0, and LO = 0. Landscape/portrait orientation.  00: Portrait up: Equipment standing vertically in the normal orientation. 01: Portrait down: Equipment standing vertically in the inverted orientation. 10: Landscape right: Equipment is in landscape mode to the right. 11: Landscape left: Equipment is in landscape mode to the left. Default value: 00. */
+    uint8_t BAFRO: 1; /**< Back or front orientation.                                                                     0: Front: Equipment is in the front facing orientation. 1: Back: Equipment is in the back facing orientation. Default value: 0. */
+} MMA845x_PortraitLandscape;
 
+/** @brief Freefall/Motion event source flags (FF_MT_SRC). */
 typedef struct {
-    bool EA:    1;
-    bool _res6: 1;
-    bool ZHE:   1;
-    bool ZHP:   1;
-    bool YHE:   1;
-    bool YHP:   1;
-    bool XHE:   1;
-    bool XHP:   1;
+    uint8_t EA:    1; /**< Event active flag.      0: No event flag has been asserted; 1: One or more event flag has been asserted.    See the description of the OAE bit to determine the effect of the 3-axis event flags on the EA bit. Default value: 0. */
+    uint8_t _res6: 1; /**< Reserved. */
+    uint8_t ZHE:   1; /**< Z-motion flag.          0: No Z-motion event detected,      1: Z motion has been detected.  This bit reads always zero if the ZEFE control bit is set to zero. Default value: 0. */
+    uint8_t ZHP:   1; /**< Z-motion polarity flag. 0: Z event was positive g,          1: Z event was negative g.      This bit read always zero if the ZEFE control bit is set to zero. Default value: 0. */
+    uint8_t YHE:   1; /**< Y-motion flag.          0: No Y-motion event detected,      1: Y motion has been detected.  This bit read always zero if the YEFE control bit is set to zero. Default value: 0. */
+    uint8_t YHP:   1; /**< Y-motion polarity flag. 0: Y event detected was positive g, 1: Y event was negative g.      This bit reads always zero if the YEFE control bit is set to zero. Default value: 0. */
+    uint8_t XHE:   1; /**< X-motion flag.          0: No X-motion event detected,      1: X motion has been detected.  This bit reads always zero if the XEFE control bit is set to zero. Default value: 0. */
+    uint8_t XHP:   1; /**< X-motion polarity flag. 0: X event was positive g,          1: X event was negative g.      This bit reads always zero if the XEFE control bit is set to zero. Default value: 0. */
 } MMA845x_FreefallMotionStatus;
 
+/** @brief Transient event source flags (TRANSIENT_SRC). */
 typedef struct {
-    bool _res7:       1;
-    bool EA:          1;
-    bool ZTRANSE:     1;
-    bool Z_Trans_Pol: 1;
-    bool YTRANSE:     1;
-    bool Y_Trans_Pol: 1;
-    bool XTRANSE:     1;
-    bool X_Trans_Pol: 1;
+    uint8_t _res7:       1;  /**< Reserved. */
+    uint8_t EA:          1;  /**< Event active flag.                                      0: No event flag has been asserted; 1: One or more event flag has been asserted. Default value: 0. */
+    uint8_t ZTRANSE:     1;  /**< Z-transient event.                                      0: No interrupt,                    1: Z-transient acceleration greater than the value of TRANSIENT_THS event has occurred. Default value: 0. */
+    uint8_t Z_Trans_Pol: 1;  /**< Polarity of Z-transient event that triggered interrupt. 0: Z event was positive g,          1: Z event was negative g. Default value: 0. */
+    uint8_t YTRANSE:     1;  /**< Y-transient event.                                      0: no interrupt,                    1: Y-transient acceleration greater than the value of TRANSIENT_THS event has occurred. Default value: 0. */
+    uint8_t Y_Trans_Pol: 1;  /**< Polarity of Y-transient event that triggered interrupt. 0: Y event was positive g,          1: Y event was negative g. Default value: 0. */
+    uint8_t XTRANSE:     1;  /**< X-transient event.                                      0: No interrupt,                    1: X-transient acceleration greater than the value of TRANSIENT_THS event has occurred. Default value: 0. */
+    uint8_t X_Trans_Pol: 1;  /**< Polarity of X-transient event that triggered interrupt. 0: X event was positive g,          1: X event was negative g. Default value: 0. */
 } MMA845x_TransientStatus;
 
-
+/** @brief Pulse event source flags (PULSE_SRC). */
 typedef struct {
-    uint8_t EA:   1;   /* Event active flag. Default value: 0. (0: No interrupt has been generated; 1: One or more interrupt events have been generated) */
-    uint8_t AxZ:  1;   /* Z-axis event. Default value: 0. (0: No interrupt; 1: Z-axis event has occurred) */
-    uint8_t AxY:  1;   /* Y-axis event. Default value: 0. (0: No interrupt; 1: Y-axis event has occurred) */
-    uint8_t AxX:  1;   /* X-axis event. Default value: 0. (0: No interrupt; 1: X-axis event has occurred) */
-    uint8_t DPE:  1;   /* Double pulse on first event. Default value: 0. (0: Single-pulse event triggered interrupt; 1: Double pulse event triggered interrupt) */
-    uint8_t PolZ: 1;   /* Pulse polarity of Z-axis event. Default value: 0. (0: Pulse event that triggered interrupt was positive; 1: Pulse event that triggered interrupt was negative) */
-    uint8_t PolY: 1;   /* Pulse polarity of Y-axis event. Default value: 0. (0: Pulse event that triggered interrupt was positive; 1: Pulse event that triggered interrupt was negative) */
-    uint8_t PolX: 1;   /* Pulse polarity of X-axis event. Default value: 0. (0: Pulse event that triggered interrupt was positive; 1: Pulse event that triggered interrupt was negative) */
+    uint8_t EA:   1; /**< Event active flag.                 (0: No interrupt has been generated;                   1: One or more interrupt events have been generated). Default value: 0. */
+    uint8_t AxZ:  1; /**< Z-axis event.                      (0: No interrupt;                                      1: Z-axis event has occurred). Default value: 0. */
+    uint8_t AxY:  1; /**< Y-axis event.                      (0: No interrupt;                                      1: Y-axis event has occurred). Default value: 0. */
+    uint8_t AxX:  1; /**< X-axis event.                      (0: No interrupt;                                      1: X-axis event has occurred). Default value: 0. */
+    uint8_t DPE:  1; /**< Double pulse on first event.       (0: Single-pulse event triggered interrupt;            1: Double pulse event triggered interrupt). Default value: 0. */
+    uint8_t PolZ: 1; /**< Pulse polarity of Z-axis event.    (0: Pulse event that triggered interrupt was positive; 1: Pulse event that triggered interrupt was negative). Default value: 0. */
+    uint8_t PolY: 1; /**< Pulse polarity of Y-axis event.    (0: Pulse event that triggered interrupt was positive; 1: Pulse event that triggered interrupt was negative). Default value: 0. */
+    uint8_t PolX: 1; /**< Pulse polarity of X-axis event.    (0: Pulse event that triggered interrupt was positive; 1: Pulse event that triggered interrupt was negative). Default value: 0. */
 } MMA845x_PulseStatus;
 
 

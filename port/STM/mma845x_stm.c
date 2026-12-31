@@ -1,5 +1,6 @@
 #include "mma845x_stm.h"
 #include "mma845x_defs.h"
+#include "mma845x_types.h"
 
 #ifdef __has_include
 #if __has_include("FreeRTOS.h") && __has_include("task.h")
@@ -16,7 +17,8 @@ static int mma845x_stm_i2c_write(MMA845x_Handle s, const uint8_t *data, size_t l
         return -1;
     }
     uint32_t timeout_ms = (ctx->xfer_timeout_ms == 0) ? MMA845X_STM_DEFAULT_TIMEOUT_MS : ctx->xfer_timeout_ms;
-    uint16_t dev_addr   = (uint16_t)((uint16_t)MMA845x_STM_GetI2cAddress(s) << 1);
+    MMA845x_I2cAddress address = MMA845x_STM_GetI2cAddress(s);
+    uint16_t dev_addr   = (uint16_t)(address << 1);
     return (HAL_I2C_Master_Transmit(ctx->i2c_handle, dev_addr, (uint8_t *)data, (uint16_t)len, timeout_ms) == HAL_OK) ? 0 : -1;
 }
 
@@ -26,7 +28,8 @@ static int mma845x_stm_i2c_write_read(MMA845x_Handle s, const uint8_t *wdata, si
         return -1;
     }
     uint32_t timeout_ms = (ctx->xfer_timeout_ms == 0) ? MMA845X_STM_DEFAULT_TIMEOUT_MS : ctx->xfer_timeout_ms;
-    uint16_t dev_addr   = (uint16_t)((uint16_t)MMA845x_STM_GetI2cAddress(s) << 1);
+    MMA845x_I2cAddress address = MMA845x_STM_GetI2cAddress(s);
+    uint16_t dev_addr   = (uint16_t)(address << 1);
     return (HAL_I2C_Mem_Read(ctx->i2c_handle, dev_addr, (uint16_t)wdata[0], I2C_MEMADD_SIZE_8BIT, rdata, (uint16_t)rdatalen, timeout_ms) == HAL_OK) ? 0 : -1;
 }
 
