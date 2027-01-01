@@ -145,7 +145,7 @@ MMA845x_Status MMA845x_ReadMeasurement(MMA845x_Handle mma845x, MMA845x_Measureme
  * @brief Read Portrait/Landscape orientation status.
  * @note Register: PL_STATUS. Reading clears NEWLP and the SRC_LNDPRT interrupt.
  */
-MMA845x_Status MMA845x_GetPortraitLandscapeStatus(MMA845x_Handle mma845x, MMA845x_PortraitLandscape *status);
+MMA845x_Status MMA845x_GetPortraitLandscapeStatus(MMA845x_Handle mma845x, MMA845x_PortraitLandscapeStatus *status);
 
 /*================== MMA845X_REGADDR_PL_CFG ================*/
 

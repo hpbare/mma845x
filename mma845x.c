@@ -297,7 +297,7 @@ MMA845x_Status MMA845x_SetHighPassFilterCutoff(MMA845x_Handle mma845x, MMA845x_H
     return mma845x_config_reg_bits(mma845x, MMA845X_REGADDR_HP_FILTER_CUTOFF, MMA845X_REGBMASK_HPF_SEL, cutoff);
 }
 
-MMA845x_Status MMA845x_GetPortraitLandscapeStatus(MMA845x_Handle mma845x, MMA845x_PortraitLandscape *status) {
+MMA845x_Status MMA845x_GetPortraitLandscapeStatus(MMA845x_Handle mma845x, MMA845x_PortraitLandscapeStatus *status) {
     if (!mma845x || !status) {
         return MMA845X_ERROR_INVALID_ARG;
     }
@@ -675,7 +675,7 @@ MMA845x_Status MMA845x_EnableLNoise(MMA845x_Handle mma845x, bool enable) {
 }
 
 MMA845x_Status MMA845x_SetDataRateSelection(MMA845x_Handle mma845x, MMA845x_DataRateSelection dr) {
-    if (!mma845x || dr > MMA845X_DR_7) {
+    if (!mma845x || dr > MMA845X_DR_1_56HZ) {
         return MMA845X_ERROR_INVALID_ARG;
     }
 
@@ -683,7 +683,7 @@ MMA845x_Status MMA845x_SetDataRateSelection(MMA845x_Handle mma845x, MMA845x_Data
 }
 
 MMA845x_Status MMA845x_SetSleepModeRate(MMA845x_Handle mma845x, MMA845x_SleepModeRate aslp_rate) {
-    if (!mma845x || aslp_rate > MMA845X_ASLPRATE_3) {
+    if (!mma845x || aslp_rate > MMA845X_ASLPRATE_1_56HZ) {
         return MMA845X_ERROR_INVALID_ARG;
     }
 
